@@ -1,44 +1,494 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
-import { Bodies, Body, Composite, Engine } from 'matter-js';
-const W=600,H=1000,G=190,PR=31,BR=13;
-type Team='blue'|'red'; type Disc={body:Body;team:Team};
-const clamp=(v:number,a:number,b:number)=>Math.max(a,Math.min(b,v));
-const blue=[[170,720],[300,760],[430,720],[220,865],[380,865]];
-const red=[[170,280],[300,240],[430,280],[220,135],[380,135]];
-export default function App(){
- const canvas=useRef<HTMLCanvasElement>(null), engine=useRef<Engine|null>(null), discs=useRef<Disc[]>([]), ball=useRef<Body|null>(null), raf=useRef(0);
- const drag=useRef<{i:number;x:number;y:number;cx:number;cy:number}|null>(null), turnRef=useRef<Team>('blue'), lastShot=useRef(0), botShot=useRef(false);
- const [screen,setScreen]=useState<'menu'|'game'|'over'>('menu'),[turn,setTurn]=useState<Team>('blue'),[score,setScore]=useState({blue:0,red:0}),[winner,setWinner]=useState<Team|null>(null),[power,setPower]=useState(0),[paused,setPaused]=useState(false);
- const resetPositions=()=>{discs.current.forEach((d,i)=>Body.setPosition(d.body,d.team==='blue'?{x:blue[i%5][0],y:blue[i%5][1]}:{x:red[i%5][0],y:red[i%5][1]}));if(ball.current){Body.setPosition(ball.current,{x:W/2,y:H/2});Body.setVelocity(ball.current,{x:0,y:0});}discs.current.forEach(d=>Body.setVelocity(d.body,{x:0,y:0}));};
- const start=()=>{if(raf.current)cancelAnimationFrame(raf.current);const e=Engine.create({enableSleeping:false});e.gravity.x=0;e.gravity.y=0;e.positionIterations=8;e.velocityIterations=8;engine.current=e;
- const walls=[Bodies.rectangle(8,H/2,16,H,{isStatic:true,restitution:.82}),Bodies.rectangle(W-8,H/2,16,H,{isStatic:true,restitution:.82}),
- Bodies.rectangle((W-G)/4,8,(W-G)/2,16,{isStatic:true}),Bodies.rectangle(W-(W-G)/4,8,(W-G)/2,16,{isStatic:true}),
- Bodies.rectangle((W-G)/4,H-8,(W-G)/2,16,{isStatic:true}),Bodies.rectangle(W-(W-G)/4,H-8,(W-G)/2,16,{isStatic:true})];
- Composite.add(e.world,walls);const all:Disc[]=[];
- blue.forEach(p=>{const b=Bodies.circle(p[0],p[1],PR,{restitution:.88,friction:.02,frictionAir:.035,density:.0022,label:'blue'});all.push({body:b,team:'blue'});Composite.add(e.world,b);});
- red.forEach(p=>{const b=Bodies.circle(p[0],p[1],PR,{restitution:.88,friction:.02,frictionAir:.035,density:.0022,label:'red'});all.push({body:b,team:'red'});Composite.add(e.world,b);});
- discs.current=all;ball.current=Bodies.circle(W/2,H/2,BR,{restitution:.9,friction:.01,frictionAir:.022,density:.0011,label:'ball'});Composite.add(e.world,ball.current);
- turnRef.current='blue';lastShot.current=0;botShot.current=false;setTurn('blue');setScore({blue:0,red:0});setWinner(null);setPaused(false);setScreen('game');};
- useEffect(()=>{if(screen!=='game'||paused)return;const c=canvas.current,ctx=c?.getContext('2d'),e=engine.current;if(!c||!ctx||!e)return;let last=performance.now(),acc=0,quiet=0,botQueued=false;
- const draw=(now:number)=>{acc+=Math.min(40,now-last);last=now;while(acc>=1000/60){Engine.update(e,1000/60);acc-=1000/60;}
- ctx.clearRect(0,0,W,H);ctx.fillStyle='#287b43';ctx.fillRect(0,0,W,H);for(let i=0;i<10;i+=2){ctx.fillStyle='#0000000c';ctx.fillRect(16,i*100+16,W-32,100);}
- ctx.strokeStyle='#ffffffdc';ctx.lineWidth=5;ctx.strokeRect(16,16,W-32,H-32);ctx.beginPath();ctx.moveTo(16,H/2);ctx.lineTo(W-16,H/2);ctx.stroke();ctx.beginPath();ctx.arc(W/2,H/2,105,0,Math.PI*2);ctx.stroke();ctx.strokeRect(W/2-150,16,300,125);ctx.strokeRect(W/2-150,H-141,300,125);ctx.strokeRect(W/2-G/2,-4,G,22);ctx.strokeRect(W/2-G/2,H-18,G,22);
- const bodies=discs.current.map(d=>d.body).concat(ball.current?[ball.current]:[]);bodies.forEach(b=>{const isBall=b===ball.current,r=isBall?BR:PR;ctx.save();ctx.translate(b.position.x,b.position.y);ctx.shadowColor='#0006';ctx.shadowBlur=8;ctx.shadowOffsetY=4;ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.fillStyle=isBall?'#f5f4ec':b.label==='blue'?'#1689ed':'#e34d4d';ctx.fill();ctx.shadowColor='transparent';ctx.lineWidth=5;ctx.strokeStyle='#17201d';ctx.stroke();if(isBall){ctx.fillStyle='#202522';for(let k=0;k<5;k++){const a=k*Math.PI*2/5;ctx.beginPath();ctx.arc(Math.cos(a)*6,Math.sin(a)*6,2.5,0,Math.PI*2);ctx.fill();}}else{ctx.fillStyle='white';ctx.font='bold 23px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('★',0,1);}ctx.restore();});
- if(drag.current){const d=discs.current[drag.current.i].body,dx=drag.current.x-drag.current.cx,dy=drag.current.y-drag.current.cy;ctx.strokeStyle='#fff';ctx.lineWidth=5;ctx.setLineDash([12,10]);ctx.beginPath();ctx.moveTo(d.position.x,d.position.y);ctx.lineTo(d.position.x+dx,d.position.y+dy);ctx.stroke();ctx.setLineDash([]);}
- const moving=bodies.some(b=>Math.hypot(b.velocity.x,b.velocity.y)>.16);
- if(moving)quiet=0;else quiet++;
- if(ball.current&&((ball.current.position.y<0&&Math.abs(ball.current.position.x-W/2)<G/2-BR)||(ball.current.position.y>H&&Math.abs(ball.current.position.x-W/2)<G/2-BR))){const who=ball.current.position.y<0?'blue':'red';setScore(s=>{const n={...s,[who]:s[who]+1};if(n[who]>=3){setWinner(who);setScreen('over');}return n;});resetPositions();turnRef.current='blue';lastShot.current=0;botShot.current=false;setTurn('blue');quiet=0;}
- if(turnRef.current==='red'&&!moving&&quiet>25&&!botQueued){botQueued=true;window.setTimeout(()=>{if(!engine.current||turnRef.current!=='red')return;const b=ball.current;if(!b)return;const options=discs.current.filter(d=>d.team==='red');const chosen=options.reduce((a,d)=>Math.hypot(d.body.position.x-b.position.x,d.body.position.y-b.position.y)<Math.hypot(a.body.position.x-b.position.x,a.body.position.y-b.position.y)?d:a,options[0]);const dx=b.position.x-chosen.body.position.x,dy=b.position.y-chosen.body.position.y,len=Math.hypot(dx,dy)||1;Body.applyForce(chosen.body,chosen.body.position,{x:dx/len*.018,y:dy/len*.018});botShot.current=true;botQueued=false;quiet=0;},350);}
- if(turnRef.current==='blue'&&!moving&&quiet>30&&lastShot.current>0){turnRef.current='red';setTurn('red');lastShot.current=0;quiet=0;}
- if(turnRef.current==='red'&&!moving&&quiet>35&&botShot.current){turnRef.current='blue';setTurn('blue');botShot.current=false;quiet=0;}
- raf.current=requestAnimationFrame(draw);};
- raf.current=requestAnimationFrame(draw);return()=>cancelAnimationFrame(raf.current);},[screen,paused]);
- const pos=(ev:PointerEvent<HTMLCanvasElement>)=>{const r=ev.currentTarget.getBoundingClientRect();return{x:(ev.clientX-r.left)/r.width*W,y:(ev.clientY-r.top)/r.height*H};};
- const down=(ev:React.PointerEvent<HTMLCanvasElement>)=>{if(turnRef.current!=='blue'||paused)return;const p=pos(ev),i=discs.current.findIndex(d=>d.team==='blue'&&Math.hypot(d.body.position.x-p.x,d.body.position.y-p.y)<PR+9);if(i>=0){drag.current={i,x:p.x,y:p.y,cx:p.x,cy:p.y};ev.currentTarget.setPointerCapture(ev.pointerId);}};
- const move=(ev:React.PointerEvent<HTMLCanvasElement>)=>{if(!drag.current)return;const p=pos(ev);drag.current.cx=p.x;drag.current.cy=p.y;setPower(Math.round(clamp(Math.hypot(p.x-drag.current.x,p.y-drag.current.y)/2.1,0,100)));};
- const up=()=>{const d=drag.current;if(!d)return;const dx=d.x-d.cx,dy=d.y-d.cy,len=Math.hypot(dx,dy);if(len>8){const body=discs.current[d.i].body,force=clamp(len,0,220)*.00019;Body.applyForce(body,body.position,{x:dx/(len||1)*force,y:dy/(len||1)*force});lastShot.current=1;}drag.current=null;setPower(0);};
- return <main className="app">{screen==='menu'&&<section className="menu"><div className="ball-mark">⚽</div><p className="eyebrow">A LITTLE FOOTBALL. A LOT OF STRATEGY.</p><h1>POOL<span>BALL</span></h1><p className="sub">Flick. Collide. Score.</p><button className="primary" onClick={start}>PLAY VS BOT <b>→</b></button><small>Single player · First to 3 goals</small></section>}
- {(screen==='game'||screen==='over')&&<section className="game-wrap"><header><button className="quiet" onClick={()=>setPaused(true)}>Ⅱ</button><div className="score"><i className="blue-dot"/><b>{score.blue}</b><small>—</small><b>{score.red}</b><i className="red-dot"/></div><button className="quiet" onClick={()=>setPaused(true)}>•••</button></header><div className="turn-label"><i className={turn==='blue'?'blue-dot':'red-dot'}/>{turn==='blue'?'YOUR TURN':'BOT THINKING'}</div><div className="pitch-shell"><canvas ref={canvas} width={W} height={H} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}/></div><footer><span>DRAG A BLUE PLAYER BACKWARD TO SHOOT</span><span>{power>0?'POWER '+power+'%':'POOLBALL · V1'}</span></footer></section>}
- {paused&&<div className="overlay"><div className="dialog"><h2>PAUSED</h2><button className="primary" onClick={()=>setPaused(false)}>RESUME</button><button className="secondary" onClick={start}>RESTART MATCH</button><button className="text-button" onClick={()=>{setPaused(false);setScreen('menu');}}>MAIN MENU</button></div></div>}
- {screen==='over'&&winner&&<div className="overlay"><div className="dialog"><p className="eyebrow">FULL TIME</p><h2>{winner==='blue'?'YOU WIN!':'BOT WINS'}</h2><p className="final-score">{score.blue} — {score.red}</p><button className="primary" onClick={start}>PLAY AGAIN</button><button className="text-button" onClick={()=>setScreen('menu')}>MAIN MENU</button></div></div>}</main>;
+import {
+  createBotShot,
+  createPoolWorld,
+  getGoalScorer,
+  isPoolWorldSettled,
+  launchPlayerInDirection,
+  resetPoolWorld,
+  shootPlayer,
+  stepPoolWorld,
+  type PoolWorld,
+  type Team,
+} from './game/physics';
+import { PHYSICS, WORLD } from './game/physicsConfig';
+
+type Screen = 'menu' | 'game' | 'over';
+type GamePhase = 'aim' | 'moving' | 'bot-thinking' | 'goal' | 'finished';
+type DragState = { playerIndex: number; startX: number; startY: number; currentX: number; currentY: number };
+
+const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
+
+function drawGoalNet(ctx: CanvasRenderingContext2D, x: number, y: number, width: number, height: number, color: string) {
+  ctx.save();
+  ctx.fillStyle = color;
+  ctx.globalAlpha = 0.22;
+  ctx.fillRect(x, y, width, height);
+  ctx.globalAlpha = 0.75;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 3;
+  ctx.strokeRect(x, y, width, height);
+  ctx.lineWidth = 1;
+  ctx.globalAlpha = 0.35;
+  for (let gx = x + 9; gx < x + width; gx += 13) {
+    ctx.beginPath(); ctx.moveTo(gx, y); ctx.lineTo(gx, y + height); ctx.stroke();
+  }
+  for (let gy = y + 8; gy < y + height; gy += 11) {
+    ctx.beginPath(); ctx.moveTo(x, gy); ctx.lineTo(x + width, gy); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawPitch(ctx: CanvasRenderingContext2D) {
+  const { left, right, top, bottom } = WORLD.field;
+  const goalLeft = WORLD.width / 2 - WORLD.goalWidth / 2;
+  const goalRight = WORLD.width / 2 + WORLD.goalWidth / 2;
+
+  ctx.clearRect(0, 0, WORLD.width, WORLD.height);
+  ctx.fillStyle = '#f18472';
+  ctx.fillRect(0, 0, WORLD.width, WORLD.height);
+  drawGoalNet(ctx, goalLeft, 0, WORLD.goalWidth, top + 2, '#20d5e9');
+  drawGoalNet(ctx, goalLeft, bottom - 2, WORLD.goalWidth, WORLD.height - bottom + 2, '#ff6574');
+
+  ctx.fillStyle = '#50b943';
+  ctx.fillRect(left, top, right - left, bottom - top);
+  for (let band = 0; band < 10; band += 1) {
+    if (band % 2 === 0) {
+      ctx.fillStyle = 'rgba(15, 105, 36, 0.075)';
+      ctx.fillRect(left, top + band * ((bottom - top) / 10), right - left, (bottom - top) / 10);
+    }
+  }
+
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 7;
+  ctx.lineCap = 'square';
+  ctx.beginPath();
+  ctx.moveTo(left, top); ctx.lineTo(goalLeft, top);
+  ctx.moveTo(goalRight, top); ctx.lineTo(right, top);
+  ctx.moveTo(left, bottom); ctx.lineTo(goalLeft, bottom);
+  ctx.moveTo(goalRight, bottom); ctx.lineTo(right, bottom);
+  ctx.moveTo(left, top); ctx.lineTo(left, bottom);
+  ctx.moveTo(right, top); ctx.lineTo(right, bottom);
+  ctx.stroke();
+
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(left, WORLD.height / 2);
+  ctx.lineTo(right, WORLD.height / 2);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(WORLD.width / 2, WORLD.height / 2, 91, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.lineWidth = 5;
+  ctx.strokeRect(WORLD.width / 2 - 150, top, 300, 130);
+  ctx.strokeRect(WORLD.width / 2 - 150, bottom - 130, 300, 130);
+  ctx.strokeRect(WORLD.width / 2 - 76, top, 152, 57);
+  ctx.strokeRect(WORLD.width / 2 - 76, bottom - 57, 152, 57);
+
+  ctx.lineWidth = 9;
+  ctx.strokeStyle = '#21d0e5';
+  ctx.strokeRect(goalLeft, -1, WORLD.goalWidth, 35);
+  ctx.strokeStyle = '#ff6473';
+  ctx.strokeRect(goalLeft, WORLD.height - 34, WORLD.goalWidth, 35);
+
+  ctx.lineCap = 'round';
+  ctx.fillStyle = 'rgba(255,255,255,0.9)';
+  ctx.beginPath();
+  ctx.arc(WORLD.width / 2, WORLD.height / 2, 4, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function drawPlayer(ctx: CanvasRenderingContext2D, x: number, y: number, team: Team, radius: number) {
+  const main = team === 'blue' ? '#22c5df' : '#f05a5b';
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.beginPath();
+  ctx.arc(0, 3, radius + 2, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(0,0,0,0.22)';
+  ctx.fill();
+  ctx.shadowColor = 'rgba(0,0,0,0.32)';
+  ctx.shadowBlur = 7;
+  ctx.shadowOffsetY = 2;
+  ctx.beginPath();
+  ctx.arc(0, 0, radius, 0, Math.PI * 2);
+  ctx.fillStyle = main;
+  ctx.fill();
+  ctx.shadowColor = 'transparent';
+  ctx.lineWidth = 6;
+  ctx.strokeStyle = '#111719';
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(-radius * 0.23, -radius * 0.25, radius * 0.57, Math.PI, Math.PI * 1.78);
+  ctx.strokeStyle = 'rgba(255,255,255,0.17)';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  ctx.fillStyle = '#fff';
+  ctx.font = 'bold 25px Arial';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.shadowColor = 'rgba(0,0,0,0.2)';
+  ctx.shadowBlur = 1;
+  ctx.fillText('★', 0, 1);
+  ctx.restore();
+}
+
+function drawBall(ctx: CanvasRenderingContext2D, x: number, y: number, radius: number) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.beginPath();
+  ctx.arc(0, 2, radius + 1, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(0,0,0,0.22)';
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(0, 0, radius, 0, Math.PI * 2);
+  ctx.fillStyle = '#fff';
+  ctx.fill();
+  ctx.lineWidth = 2.5;
+  ctx.strokeStyle = '#15191a';
+  ctx.stroke();
+  ctx.fillStyle = '#171b1c';
+  const patches = [[0, 0], [6, -4], [-6, -4], [5, 6], [-5, 6]];
+  patches.forEach(([px, py]) => {
+    ctx.beginPath();
+    ctx.arc(px, py, 2.4, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  ctx.restore();
+}
+
+function drawAim(ctx: CanvasRenderingContext2D, world: PoolWorld, drag: DragState) {
+  const player = world.players[drag.playerIndex];
+  if (!player) return;
+  const pullX = drag.startX - drag.currentX;
+  const pullY = drag.startY - drag.currentY;
+  const length = Math.hypot(pullX, pullY);
+  if (length < 2) return;
+  const dx = pullX / length;
+  const dy = pullY / length;
+  const power = clamp(length / PHYSICS.maximumDrag, 0, 1);
+  const guideLength = 56 + power * 100;
+  const x = player.body.position.x;
+  const y = player.body.position.y;
+
+  ctx.save();
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = 'rgba(255,255,255,0.95)';
+  ctx.setLineDash([5, 9]);
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.lineTo(x + dx * guideLength, y + dy * guideLength);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  for (let dot = 1; dot <= 4; dot += 1) {
+    ctx.beginPath();
+    ctx.arc(x + dx * (dot * 19), y + dy * (dot * 19), 3.1, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,255,255,0.9)';
+    ctx.fill();
+  }
+  const tipX = x + dx * guideLength;
+  const tipY = y + dy * guideLength;
+  ctx.translate(tipX, tipY);
+  ctx.rotate(Math.atan2(dy, dx));
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(-13, -7);
+  ctx.lineTo(-13, 7);
+  ctx.closePath();
+  ctx.fillStyle = '#fff';
+  ctx.fill();
+  ctx.restore();
+}
+
+export default function App() {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const worldRef = useRef<PoolWorld | null>(null);
+  const animationRef = useRef(0);
+  const dragRef = useRef<DragState | null>(null);
+  const phaseRef = useRef<GamePhase>('aim');
+  const turnRef = useRef<Team>('blue');
+  const scoreRef = useRef({ blue: 0, red: 0 });
+  const botDelayRef = useRef(0);
+  const goalWaitRef = useRef(0);
+
+  const [screen, setScreen] = useState<Screen>('menu');
+  const [turn, setTurn] = useState<Team>('blue');
+  const [phase, setPhase] = useState<GamePhase>('aim');
+  const [score, setScore] = useState({ blue: 0, red: 0 });
+  const [winner, setWinner] = useState<Team | null>(null);
+  const [power, setPower] = useState(0);
+  const [goalMessage, setGoalMessage] = useState('');
+  const [paused, setPaused] = useState(false);
+
+  const changePhase = (next: GamePhase) => {
+    phaseRef.current = next;
+    setPhase(next);
+  };
+
+  const startMatch = () => {
+    if (animationRef.current) cancelAnimationFrame(animationRef.current);
+    worldRef.current = createPoolWorld();
+    dragRef.current = null;
+    turnRef.current = 'blue';
+    scoreRef.current = { blue: 0, red: 0 };
+    botDelayRef.current = 0;
+    goalWaitRef.current = 0;
+    phaseRef.current = 'aim';
+    setTurn('blue');
+    setPhase('aim');
+    setScore({ blue: 0, red: 0 });
+    setWinner(null);
+    setPower(0);
+    setGoalMessage('');
+    setPaused(false);
+    setScreen('game');
+  };
+
+  useEffect(() => {
+    if (screen !== 'game' || paused) return;
+    const canvas = canvasRef.current;
+    const context = canvas?.getContext('2d');
+    const world = worldRef.current;
+    if (!canvas || !context || !world) return;
+
+    let previousTime = performance.now();
+    let accumulator = 0;
+
+    const render = () => {
+      drawPitch(context);
+      for (let i = 0; i < world.players.length; i += 1) {
+        const player = world.players[i];
+        if (dragRef.current?.playerIndex === i) {
+          const { x, y } = player.body.position;
+          context.beginPath();
+          context.arc(x, y, PHYSICS.playerRadius + 9, 0, Math.PI * 2);
+          context.strokeStyle = 'rgba(255,255,255,0.75)';
+          context.lineWidth = 2;
+          context.stroke();
+        }
+        drawPlayer(context, player.body.position.x, player.body.position.y, player.team, PHYSICS.playerRadius);
+      }
+      drawBall(context, world.ball.position.x, world.ball.position.y, PHYSICS.ballRadius);
+      if (dragRef.current) drawAim(context, world, dragRef.current);
+    };
+
+    const frame = (now: number) => {
+      accumulator += Math.min(100, now - previousTime);
+      previousTime = now;
+      let steps = 0;
+
+      while (accumulator >= PHYSICS.fixedStepMs && steps < 8) {
+        const currentPhase = phaseRef.current;
+
+        if (currentPhase === 'moving') {
+          stepPoolWorld(world, PHYSICS.fixedStepMs);
+          const scorer = getGoalScorer(world);
+
+          if (scorer) {
+            const nextScore = { ...scoreRef.current, [scorer]: scoreRef.current[scorer] + 1 };
+            scoreRef.current = nextScore;
+            setScore(nextScore);
+            dragRef.current = null;
+            setPower(0);
+
+            if (nextScore[scorer] >= 3) {
+              setWinner(scorer);
+              changePhase('finished');
+              setScreen('over');
+            } else {
+              setGoalMessage('GOAL!');
+              goalWaitRef.current = 48;
+              changePhase('goal');
+            }
+          } else if (isPoolWorldSettled(world)) {
+            if (turnRef.current === 'blue') {
+              turnRef.current = 'red';
+              setTurn('red');
+              botDelayRef.current = 28;
+              changePhase('bot-thinking');
+            } else {
+              turnRef.current = 'blue';
+              setTurn('blue');
+              changePhase('aim');
+            }
+          }
+        } else if (currentPhase === 'bot-thinking') {
+          botDelayRef.current -= 1;
+          if (botDelayRef.current <= 0) {
+            const shot = createBotShot(world);
+            launchPlayerInDirection(shot.player.body, shot.dx, shot.dy, shot.speed);
+            world.quietFrames = 0;
+            changePhase('moving');
+          }
+        } else if (currentPhase === 'goal') {
+          goalWaitRef.current -= 1;
+          if (goalWaitRef.current <= 0) {
+            resetPoolWorld(world);
+            setGoalMessage('');
+            turnRef.current = 'blue';
+            setTurn('blue');
+            changePhase('aim');
+          }
+        }
+
+        accumulator -= PHYSICS.fixedStepMs;
+        steps += 1;
+      }
+
+      render();
+      animationRef.current = requestAnimationFrame(frame);
+    };
+
+    animationRef.current = requestAnimationFrame(frame);
+    return () => cancelAnimationFrame(animationRef.current);
+  }, [screen, paused]);
+
+  const getPoint = (event: PointerEvent<HTMLCanvasElement>) => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    return {
+      x: ((event.clientX - rect.left) / rect.width) * WORLD.width,
+      y: ((event.clientY - rect.top) / rect.height) * WORLD.height,
+    };
+  };
+
+  const handlePointerDown = (event: PointerEvent<HTMLCanvasElement>) => {
+    if (phaseRef.current !== 'aim' || turnRef.current !== 'blue') return;
+    const world = worldRef.current;
+    if (!world) return;
+    const point = getPoint(event);
+    const playerIndex = world.players.findIndex((player) => {
+      if (player.team !== 'blue') return false;
+      const distance = Math.hypot(player.body.position.x - point.x, player.body.position.y - point.y);
+      return distance <= PHYSICS.playerRadius + 12;
+    });
+    if (playerIndex === -1) return;
+
+    dragRef.current = {
+      playerIndex,
+      startX: point.x,
+      startY: point.y,
+      currentX: point.x,
+      currentY: point.y,
+    };
+    event.currentTarget.setPointerCapture(event.pointerId);
+    event.preventDefault();
+  };
+
+  const handlePointerMove = (event: PointerEvent<HTMLCanvasElement>) => {
+    if (!dragRef.current) return;
+    const point = getPoint(event);
+    dragRef.current.currentX = point.x;
+    dragRef.current.currentY = point.y;
+    const pullLength = Math.hypot(point.x - dragRef.current.startX, point.y - dragRef.current.startY);
+    setPower(Math.round(clamp(pullLength / PHYSICS.maximumDrag, 0, 1) * 100));
+  };
+
+  const handlePointerUp = () => {
+    const drag = dragRef.current;
+    const world = worldRef.current;
+    if (!drag || !world || phaseRef.current !== 'aim') {
+      dragRef.current = null;
+      setPower(0);
+      return;
+    }
+
+    const pullX = drag.startX - drag.currentX;
+    const pullY = drag.startY - drag.currentY;
+    const strength = shootPlayer(world.players[drag.playerIndex].body, pullX, pullY);
+    dragRef.current = null;
+    setPower(0);
+
+    if (strength > 0) {
+      world.quietFrames = 0;
+      changePhase('moving');
+    }
+  };
+
+  const returnToMenu = () => {
+    if (animationRef.current) cancelAnimationFrame(animationRef.current);
+    worldRef.current = null;
+    dragRef.current = null;
+    setPaused(false);
+    setScreen('menu');
+  };
+
+  const phaseLabel = phase === 'aim'
+    ? 'YOUR TURN · DRAG BACK TO SHOOT'
+    : phase === 'moving'
+      ? (turn === 'blue' ? 'YOUR SHOT' : 'BOT SHOT')
+      : phase === 'bot-thinking'
+        ? 'OPPONENT IS AIMING'
+        : phase === 'goal'
+          ? 'GOAL!'
+          : 'FULL TIME';
+
+  return (
+    <main className="app">
+      {screen === 'menu' && (
+        <section className="menu">
+          <div className="ball-mark">⚽</div>
+          <p className="eyebrow">A LITTLE FOOTBALL. A LOT OF STRATEGY.</p>
+          <h1>POOL<span>BALL</span></h1>
+          <p className="sub">Flick. Collide. Score.</p>
+          <button className="primary" onClick={startMatch}>PLAY VS BOT <b>→</b></button>
+          <small>Single player · First to 3 goals</small>
+        </section>
+      )}
+
+      {(screen === 'game' || screen === 'over') && (
+        <section className="game-wrap">
+          <header>
+            <button className="quiet" onClick={() => setPaused(true)} aria-label="Pause game">Ⅱ</button>
+            <div className="score">
+              <i className="blue-dot" /><b>{score.blue}</b><small>—</small><b>{score.red}</b><i className="red-dot" />
+            </div>
+            <button className="quiet" onClick={() => setPaused(true)} aria-label="Game menu">•••</button>
+          </header>
+          <div className="turn-label">
+            <i className={turn === 'blue' ? 'blue-dot' : 'red-dot'} />
+            {phaseLabel}
+          </div>
+          <div className="pitch-shell">
+            <canvas
+              ref={canvasRef}
+              width={WORLD.width}
+              height={WORLD.height}
+              onPointerDown={handlePointerDown}
+              onPointerMove={handlePointerMove}
+              onPointerUp={handlePointerUp}
+              onPointerCancel={handlePointerUp}
+            />
+          </div>
+          <footer>
+            <span>{phase === 'aim' ? 'PULL A BLUE DISC BACK, THEN RELEASE' : 'WAIT FOR ALL DISCS TO SETTLE'}</span>
+            <span>{power > 0 ? 'POWER ' + power + '%' : 'POOLBALL · PHYSICS TEST'}</span>
+          </footer>
+          {goalMessage && phase === 'goal' && <div className="goal-toast">{goalMessage}</div>}
+        </section>
+      )}
+
+      {paused && (
+        <div className="overlay">
+          <div className="dialog">
+            <h2>PAUSED</h2>
+            <button className="primary" onClick={() => setPaused(false)}>RESUME</button>
+            <button className="secondary" onClick={startMatch}>RESTART MATCH</button>
+            <button className="text-button" onClick={returnToMenu}>MAIN MENU</button>
+          </div>
+        </div>
+      )}
+
+      {screen === 'over' && winner && (
+        <div className="overlay">
+          <div className="dialog">
+            <p className="eyebrow">FULL TIME</p>
+            <h2>{winner === 'blue' ? 'YOU WIN!' : 'BOT WINS'}</h2>
+            <p className="final-score">{score.blue} — {score.red}</p>
+            <button className="primary" onClick={startMatch}>PLAY AGAIN</button>
+            <button className="text-button" onClick={returnToMenu}>MAIN MENU</button>
+          </div>
+        </div>
+      )}
+    </main>
+  );
 }
