@@ -486,7 +486,7 @@ button:focus-visible { outline: 4px solid #1d9dbb; outline-offset: 4px; }
   .match-layout { gap: 7px; }
   .score-card { min-height: 61px; }
   .game-hint { min-height: 31px; }
-  .pitch-frame { width: min(100%, 410px, calc(60svh - 127px)); }
+  .pitch-frame { width: min(100%, 410px, calc(60svh - 142px)); }
   .home-hero { min-height: 245px; padding-bottom: 78px; }
   .home-card { padding-top: 17px; }
   .difficulty-option { min-height: 88px; }
@@ -497,7 +497,6 @@ button:focus-visible { outline: 4px solid #1d9dbb; outline-offset: 4px; }
   .home-card { margin-left: 5px; margin-right: 5px; padding: 18px 13px 14px; }
   .difficulty-grid { gap: 6px; }
   .difficulty-option strong { font-size: 13px; }
-  .pitch-frame { width: min(100%, 52vh); }
   .score-card { padding-left: 9px; padding-right: 9px; }
 }
 
