@@ -1,0 +1,218 @@
+import { Bodies, Body, Composite, Engine } from 'matter-js';
+import { PHYSICS, WORLD } from './physicsConfig';
+
+export type Team = 'blue' | 'red';
+export type PlayerDisc = { body: Body; team: Team; index: number };
+export type BotShot = { player: PlayerDisc; dx: number; dy: number; speed: number };
+
+export interface PoolWorld {
+  engine: Engine;
+  players: PlayerDisc[];
+  ball: Body;
+  quietFrames: number;
+}
+
+const BLUE_FORMATION = [
+  [180, 660], [300, 700], [420, 660], [230, 830], [370, 830],
+] as const;
+const RED_FORMATION = [
+  [180, 340], [300, 300], [420, 340], [230, 170], [370, 170],
+] as const;
+
+const GOAL_LEFT = WORLD.width / 2 - WORLD.goalWidth / 2;
+const GOAL_RIGHT = WORLD.width / 2 + WORLD.goalWidth / 2;
+
+function addWall(engine: Engine, x: number, y: number, width: number, height: number, label: string) {
+  const wall = Bodies.rectangle(x, y, width, height, {
+    isStatic: true,
+    label,
+    restitution: PHYSICS.wallRestitution,
+    friction: PHYSICS.wallFriction,
+    frictionStatic: 0.55,
+  });
+  Composite.add(engine.world, wall);
+  return wall;
+}
+
+function createBoundaries(engine: Engine) {
+  const { left, right, top, bottom } = WORLD.field;
+
+  // Side rails.
+  addWall(engine, left - 8, WORLD.height / 2, 16, WORLD.height + 100, 'side-wall-left');
+  addWall(engine, right + 8, WORLD.height / 2, 16, WORLD.height + 100, 'side-wall-right');
+
+  // End lines are split around the goal mouth, leaving a real opening.
+  const leftSegmentWidth = GOAL_LEFT - left;
+  const rightSegmentWidth = right - GOAL_RIGHT;
+  addWall(engine, left + leftSegmentWidth / 2, top - 8, leftSegmentWidth, 16, 'top-wall-left');
+  addWall(engine, GOAL_RIGHT + rightSegmentWidth / 2, top - 8, rightSegmentWidth, 16, 'top-wall-right');
+  addWall(engine, left + leftSegmentWidth / 2, bottom + 8, leftSegmentWidth, 16, 'bottom-wall-left');
+  addWall(engine, GOAL_RIGHT + rightSegmentWidth / 2, bottom + 8, rightSegmentWidth, 16, 'bottom-wall-right');
+
+  // Goal tunnels. Their side rails and back stop contain the ball after it
+  // passes through the goal mouth; the goal is detected before the back stop.
+  const depth = WORLD.goalDepth;
+  addWall(engine, GOAL_LEFT, top - depth / 2, 12, depth + 16, 'top-goal-left-rail');
+  addWall(engine, GOAL_RIGHT, top - depth / 2, 12, depth + 16, 'top-goal-right-rail');
+  addWall(engine, WORLD.width / 2, top - depth, WORLD.goalWidth, 12, 'top-goal-back');
+
+  addWall(engine, GOAL_LEFT, bottom + depth / 2, 12, depth + 16, 'bottom-goal-left-rail');
+  addWall(engine, GOAL_RIGHT, bottom + depth / 2, 12, depth + 16, 'bottom-goal-right-rail');
+  addWall(engine, WORLD.width / 2, bottom + depth, WORLD.goalWidth, 12, 'bottom-goal-back');
+}
+
+function makePlayer(x: number, y: number, team: Team, index: number): PlayerDisc {
+  const body = Bodies.circle(x, y, PHYSICS.playerRadius, {
+    label: team,
+    density: PHYSICS.playerDensity,
+    restitution: PHYSICS.playerRestitution,
+    friction: PHYSICS.playerFriction,
+    frictionStatic: 0.45,
+    frictionAir: PHYSICS.playerAirDrag,
+    slop: 0.015,
+  });
+  return { body, team, index };
+}
+
+export function createPoolWorld(): PoolWorld {
+  const engine = Engine.create({ enableSleeping: false });
+  engine.gravity.x = 0;
+  engine.gravity.y = 0;
+  engine.gravity.scale = 0;
+  engine.positionIterations = 12;
+  engine.velocityIterations = 10;
+  engine.constraintIterations = 4;
+  engine.timing.timeScale = 1;
+
+  createBoundaries(engine);
+
+  const players: PlayerDisc[] = [];
+  BLUE_FORMATION.forEach(([x, y], index) => players.push(makePlayer(x, y, 'blue', index)));
+  RED_FORMATION.forEach(([x, y], index) => players.push(makePlayer(x, y, 'red', index)));
+  Composite.add(engine.world, players.map((player) => player.body));
+
+  const ball = Bodies.circle(WORLD.width / 2, WORLD.height / 2, PHYSICS.ballRadius, {
+    label: 'ball',
+    density: PHYSICS.ballDensity,
+    restitution: PHYSICS.ballRestitution,
+    friction: PHYSICS.ballFriction,
+    frictionStatic: 0.35,
+    frictionAir: PHYSICS.ballAirDrag,
+    slop: 0.01,
+  });
+  Composite.add(engine.world, ball);
+
+  return { engine, players, ball, quietFrames: 0 };
+}
+
+function allDynamicBodies(world: PoolWorld): Body[] {
+  return [...world.players.map((player) => player.body), world.ball];
+}
+
+export function stepPoolWorld(world: PoolWorld, deltaMs: number) {
+  Engine.update(world.engine, deltaMs);
+
+  // A safety cap prevents tunnelling and extreme collision energy after
+  // unusually strong hits, while leaving ordinary shots untouched.
+  for (const body of allDynamicBodies(world)) {
+    const speed = Math.hypot(body.velocity.x, body.velocity.y);
+    if (speed > PHYSICS.maximumBodySpeed) {
+      const scale = PHYSICS.maximumBodySpeed / speed;
+      Body.setVelocity(body, { x: body.velocity.x * scale, y: body.velocity.y * scale });
+    }
+  }
+}
+
+export function isPoolWorldSettled(world: PoolWorld): boolean {
+  const settled = allDynamicBodies(world).every((body) =>
+    Math.hypot(body.velocity.x, body.velocity.y) <= PHYSICS.settleSpeed
+      && Math.abs(body.angularVelocity) <= 0.002
+  );
+
+  world.quietFrames = settled ? world.quietFrames + 1 : 0;
+  if (world.quietFrames < PHYSICS.settleFrames) return false;
+
+  // Remove tiny residual velocities so turns never get stuck on physics dust.
+  for (const body of allDynamicBodies(world)) {
+    Body.setVelocity(body, { x: 0, y: 0 });
+    Body.setAngularVelocity(body, 0);
+  }
+  return true;
+}
+
+export function resetPoolWorld(world: PoolWorld) {
+  world.players.forEach((player) => {
+    const formation = player.team === 'blue' ? BLUE_FORMATION : RED_FORMATION;
+    const [x, y] = formation[player.index];
+    Body.setPosition(player.body, { x, y });
+    Body.setAngle(player.body, 0);
+    Body.setVelocity(player.body, { x: 0, y: 0 });
+    Body.setAngularVelocity(player.body, 0);
+  });
+
+  Body.setPosition(world.ball, { x: WORLD.width / 2, y: WORLD.height / 2 });
+  Body.setVelocity(world.ball, { x: 0, y: 0 });
+  Body.setAngularVelocity(world.ball, 0);
+  world.quietFrames = 0;
+}
+
+export function shootPlayer(body: Body, dragX: number, dragY: number) {
+  const dragLength = Math.hypot(dragX, dragY);
+  if (dragLength < PHYSICS.minimumDrag) return 0;
+
+  // dragX/dragY point from the release point back to the starting point;
+  // launch in the opposite direction of the user's pull.
+  const directionX = dragX / dragLength;
+  const directionY = dragY / dragLength;
+  const strength = Math.min(1, dragLength / PHYSICS.maximumDrag);
+  const curvedStrength = Math.pow(strength, 1.22);
+  const speed = PHYSICS.minimumShotSpeed
+    + curvedStrength * (PHYSICS.maximumShotSpeed - PHYSICS.minimumShotSpeed);
+
+  Body.setVelocity(body, { x: directionX * speed, y: directionY * speed });
+  Body.setAngularVelocity(body, 0);
+  return strength;
+}
+
+export function getGoalScorer(world: PoolWorld): Team | null {
+  const { x, y } = world.ball.position;
+  const radius = PHYSICS.ballRadius;
+  const insideMouth = x > GOAL_LEFT + radius * 0.8 && x < GOAL_RIGHT - radius * 0.8;
+  if (!insideMouth) return null;
+
+  // The team attacking the top goal is blue; the team attacking the bottom
+  // goal is red. Award only after the whole ball has crossed the end line.
+  if (y + radius < WORLD.field.top) return 'blue';
+  if (y - radius > WORLD.field.bottom) return 'red';
+  return null;
+}
+
+export function createBotShot(world: PoolWorld): BotShot {
+  const ball = world.ball.position;
+  const target = { x: WORLD.width / 2, y: WORLD.field.bottom + WORLD.goalDepth };
+  const targetLength = Math.hypot(target.x - ball.x, target.y - ball.y) || 1;
+  const goalX = (target.x - ball.x) / targetLength;
+  const goalY = (target.y - ball.y) / targetLength;
+
+  // Prefer a red disc already behind the ball on a line towards the bottom
+  // goal. The bot still has to hit the ball through the same physics bodies.
+  const candidates = world.players.filter((player) => player.team === 'red');
+  const best = candidates.reduce((currentBest, candidate) => {
+    const px = candidate.body.position.x;
+    const py = candidate.body.position.y;
+    const vx = ball.x - px;
+    const vy = ball.y - py;
+    const length = Math.hypot(vx, vy) || 1;
+    const alignment = (vx / length) * goalX + (vy / length) * goalY;
+    const idealX = ball.x - goalX * (PHYSICS.playerRadius + PHYSICS.ballRadius + 3);
+    const idealY = ball.y - goalY * (PHYSICS.playerRadius + PHYSICS.ballRadius + 3);
+    const distance = Math.hypot(px - idealX, py - idealY);
+    const cost = distance + (1 - alignment) * 190 + (alignment < 0 ? 240 : 0);
+    return cost < currentBest.cost ? { player: candidate, cost } : currentBest;
+  }, { player: candidates[0], cost: Number.POSITIVE_INFINITY });
+
+  const dx = ball.x - best.player.body.position.x;
+  const dy = ball.y - best.player.body.position.y;
+  const length = Math.hypot(dx, dy) || 1;
+  return { player: best.player, dx: dx / length, dy: dy / length, speed: 11.2 };
+}
