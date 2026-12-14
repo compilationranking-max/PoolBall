@@ -255,6 +255,11 @@ export default function App() {
     let accumulator = 0;
 
     const render = () => {
+      const interpolation = clamp(accumulator / PHYSICS.fixedStepMs, 0, 1);
+      const interpolateBody = (body: { position: { x: number; y: number }; positionPrev: { x: number; y: number } }) => ({
+        x: body.positionPrev.x + (body.position.x - body.positionPrev.x) * interpolation,
+        y: body.positionPrev.y + (body.position.y - body.positionPrev.y) * interpolation,
+      });
       drawPitch(context);
       for (let i = 0; i < world.players.length; i += 1) {
         const player = world.players[i];
@@ -268,7 +273,8 @@ export default function App() {
         }
         drawPlayer(context, player.body.position.x, player.body.position.y, player.team, PHYSICS.playerRadius);
       }
-      drawBall(context, world.ball.position.x, world.ball.position.y, PHYSICS.ballRadius);
+      const ballPosition = interpolateBody(world.ball);
+      drawBall(context, ballPosition.x, ballPosition.y, PHYSICS.ballRadius);
       if (dragRef.current) drawAim(context, world, dragRef.current);
     };
 
