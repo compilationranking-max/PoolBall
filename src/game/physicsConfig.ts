@@ -28,7 +28,7 @@ export const PHYSICS = {
   maximumDrag: 165,
   minimumShotSpeed: 3.2,
   maximumShotSpeed: 14.5,
-  maximumBodySpeed: 17.5,
+  maximumBodySpeed: 19.5,
 
   settleSpeed: 0.13,
   settleFrames: 18,
