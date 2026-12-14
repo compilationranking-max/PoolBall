@@ -105,35 +105,42 @@ function drawPitch(ctx: CanvasRenderingContext2D) {
 }
 
 function drawPlayer(ctx: CanvasRenderingContext2D, x: number, y: number, team: Team, radius: number) {
-  const main = team === 'blue' ? '#22c5df' : '#f05a5b';
+  const main = team === 'blue' ? '#20c8e2' : '#ff626b';
+  const light = team === 'blue' ? '#8af2ff' : '#ffb0a6';
+  const dark = team === 'blue' ? '#087f9b' : '#a72e45';
   ctx.save();
   ctx.translate(x, y);
   ctx.beginPath();
-  ctx.arc(0, 3, radius + 2, 0, Math.PI * 2);
-  ctx.fillStyle = 'rgba(0,0,0,0.22)';
+  ctx.ellipse(1, 5, radius + 2, radius * 0.88, 0, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(22, 42, 31, 0.27)';
   ctx.fill();
-  ctx.shadowColor = 'rgba(0,0,0,0.32)';
-  ctx.shadowBlur = 7;
-  ctx.shadowOffsetY = 2;
   ctx.beginPath();
   ctx.arc(0, 0, radius, 0, Math.PI * 2);
-  ctx.fillStyle = main;
+  ctx.fillStyle = '#17251f';
   ctx.fill();
-  ctx.shadowColor = 'transparent';
-  ctx.lineWidth = 6;
-  ctx.strokeStyle = '#111719';
+  const face = ctx.createRadialGradient(-radius * 0.34, -radius * 0.42, 2, 0, 0, radius * 0.95);
+  face.addColorStop(0, light);
+  face.addColorStop(0.43, main);
+  face.addColorStop(1, dark);
+  ctx.beginPath();
+  ctx.arc(0, 0, radius - 4, 0, Math.PI * 2);
+  ctx.fillStyle = face;
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(0, 0, radius - 5.5, 0, Math.PI * 2);
+  ctx.lineWidth = 1.4;
+  ctx.strokeStyle = 'rgba(255,255,255,0.5)';
   ctx.stroke();
   ctx.beginPath();
-  ctx.arc(-radius * 0.23, -radius * 0.25, radius * 0.57, Math.PI, Math.PI * 1.78);
-  ctx.strokeStyle = 'rgba(255,255,255,0.17)';
-  ctx.lineWidth = 3;
-  ctx.stroke();
-  ctx.fillStyle = '#fff';
-  ctx.font = 'bold 25px Arial';
+  ctx.ellipse(-radius * 0.18, -radius * 0.42, radius * 0.42, radius * 0.16, -0.28, Math.PI, Math.PI * 2);
+  ctx.fillStyle = 'rgba(255,255,255,0.46)';
+  ctx.fill();
+  ctx.fillStyle = '#fffdf1';
+  ctx.font = 'bold 22px Arial';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.shadowColor = 'rgba(0,0,0,0.2)';
-  ctx.shadowBlur = 1;
+  ctx.shadowColor = 'rgba(0,0,0,0.25)';
+  ctx.shadowBlur = 2;
   ctx.fillText('★', 0, 1);
   ctx.restore();
 }
@@ -142,23 +149,37 @@ function drawBall(ctx: CanvasRenderingContext2D, x: number, y: number, radius: n
   ctx.save();
   ctx.translate(x, y);
   ctx.beginPath();
-  ctx.arc(0, 2, radius + 1, 0, Math.PI * 2);
-  ctx.fillStyle = 'rgba(0,0,0,0.22)';
+  ctx.ellipse(1, 3, radius + 1.8, radius * 0.9, 0, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(22,42,31,0.28)';
   ctx.fill();
+  const ballFace = ctx.createRadialGradient(-radius * 0.35, -radius * 0.45, 1, 0, 0, radius * 1.2);
+  ballFace.addColorStop(0, '#ffffff');
+  ballFace.addColorStop(1, '#d9e1dc');
   ctx.beginPath();
   ctx.arc(0, 0, radius, 0, Math.PI * 2);
-  ctx.fillStyle = '#fff';
+  ctx.fillStyle = ballFace;
   ctx.fill();
-  ctx.lineWidth = 2.5;
-  ctx.strokeStyle = '#15191a';
+  ctx.lineWidth = 1.8;
+  ctx.strokeStyle = '#17251f';
   ctx.stroke();
-  ctx.fillStyle = '#171b1c';
-  const patches = [[0, 0], [6, -4], [-6, -4], [5, 6], [-5, 6]];
-  patches.forEach(([px, py]) => {
+  const pentagon = (px: number, py: number, size: number, rotation: number) => {
     ctx.beginPath();
-    ctx.arc(px, py, 2.4, 0, Math.PI * 2);
+    for (let i = 0; i < 5; i += 1) {
+      const angle = rotation + (i * Math.PI * 2) / 5 - Math.PI / 2;
+      const vx = px + Math.cos(angle) * size;
+      const vy = py + Math.sin(angle) * size;
+      if (i === 0) ctx.moveTo(vx, vy);
+      else ctx.lineTo(vx, vy);
+    }
+    ctx.closePath();
+    ctx.fillStyle = '#1c2420';
     ctx.fill();
-  });
+  };
+  pentagon(0, 0, radius * 0.34, 0);
+  pentagon(-radius * 0.58, -radius * 0.2, radius * 0.2, 0.28);
+  pentagon(radius * 0.58, -radius * 0.2, radius * 0.2, -0.28);
+  pentagon(-radius * 0.36, radius * 0.59, radius * 0.19, 0.22);
+  pentagon(radius * 0.36, radius * 0.59, radius * 0.19, -0.22);
   ctx.restore();
 }
 
@@ -172,41 +193,91 @@ function drawAim(ctx: CanvasRenderingContext2D, world: PoolWorld, drag: DragStat
   const dx = pullX / length;
   const dy = pullY / length;
   const power = clamp(length / PHYSICS.maximumDrag, 0, 1);
-  const guideLength = 56 + power * 100;
   const x = player.body.position.x;
   const y = player.body.position.y;
-
-  ctx.save();
-  ctx.lineWidth = 3;
-  ctx.strokeStyle = 'rgba(255,255,255,0.95)';
-  ctx.setLineDash([5, 9]);
-  ctx.beginPath();
-  ctx.moveTo(x, y);
-  ctx.lineTo(x + dx * guideLength, y + dy * guideLength);
-  ctx.stroke();
-  ctx.setLineDash([]);
-  for (let dot = 1; dot <= 4; dot += 1) {
-    ctx.beginPath();
-    ctx.arc(x + dx * (dot * 19), y + dy * (dot * 19), 3.1, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(255,255,255,0.9)';
-    ctx.fill();
-  }
+  const guideLength = 94 + power * 118;
   const tipX = x + dx * guideLength;
   const tipY = y + dy * guideLength;
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(x, y, PHYSICS.playerRadius + 8, 0, Math.PI * 2);
+  ctx.setLineDash([5, 5]);
+  ctx.lineWidth = 2.5;
+  ctx.strokeStyle = '#fff9d8';
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(x + dx * 27, y + dy * 27);
+  ctx.lineTo(tipX - dx * 13, tipY - dy * 13);
+  ctx.lineWidth = 11;
+  ctx.strokeStyle = '#17251f';
+  ctx.stroke();
+
+  const shaft = ctx.createLinearGradient(x, y, tipX, tipY);
+  shaft.addColorStop(0, '#fff8e8');
+  shaft.addColorStop(0.55, '#fff06d');
+  shaft.addColorStop(1, '#ffb34e');
+  ctx.beginPath();
+  ctx.moveTo(x + dx * 27, y + dy * 27);
+  ctx.lineTo(tipX - dx * 13, tipY - dy * 13);
+  ctx.lineWidth = 5;
+  ctx.strokeStyle = shaft;
+  ctx.stroke();
+
+  for (let dot = 1; dot <= 5; dot += 1) {
+    const distance = guideLength + dot * 13;
+    ctx.beginPath();
+    ctx.arc(x + dx * distance, y + dy * distance, Math.max(1.6, 3.4 - dot * 0.35), 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,249,216,' + (0.9 - dot * 0.12) + ')';
+    ctx.fill();
+  }
+
+  ctx.save();
   ctx.translate(tipX, tipY);
   ctx.rotate(Math.atan2(dy, dx));
   ctx.beginPath();
-  ctx.moveTo(0, 0);
-  ctx.lineTo(-13, -7);
-  ctx.lineTo(-13, 7);
+  ctx.moveTo(15, 0);
+  ctx.lineTo(-10, -13);
+  ctx.lineTo(-7, 0);
+  ctx.lineTo(-10, 13);
   ctx.closePath();
-  ctx.fillStyle = '#fff';
+  ctx.fillStyle = '#17251f';
   ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(11, 0);
+  ctx.lineTo(-8, -9);
+  ctx.lineTo(-5, 0);
+  ctx.lineTo(-8, 9);
+  ctx.closePath();
+  ctx.fillStyle = '#fff06d';
+  ctx.fill();
+  ctx.restore();
+
+  ctx.beginPath();
+  ctx.arc(tipX + dx * 20, tipY + dy * 20, 7, 0, Math.PI * 2);
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = '#fff8e8';
+  ctx.stroke();
+
+  const labelY = y - PHYSICS.playerRadius - 20;
+  ctx.fillStyle = '#17251f';
+  ctx.beginPath();
+  ctx.roundRect(x - 31, labelY - 10, 62, 20, 8);
+  ctx.fill();
+  ctx.fillStyle = '#fff8e8';
+  ctx.font = '900 10px Nunito, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(Math.round(power * 100) + '% POWER', x, labelY);
   ctx.restore();
 }
 
 export default function App() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const matchRef = useRef<HTMLElement | null>(null);
   const worldRef = useRef<PoolWorld | null>(null);
   const animationRef = useRef(0);
   const dragRef = useRef<DragState | null>(null);
@@ -225,6 +296,27 @@ export default function App() {
   const [goalMessage, setGoalMessage] = useState('');
   const [paused, setPaused] = useState(false);
   const [difficulty, setDifficulty] = useState<'easy' | 'normal' | 'hard'>('normal');
+  const [rotated, setRotated] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+
+  useEffect(() => {
+    const syncFullscreen = () => {
+      setIsFullscreen(Boolean(document.fullscreenElement && document.fullscreenElement === matchRef.current));
+    };
+    document.addEventListener('fullscreenchange', syncFullscreen);
+    return () => document.removeEventListener('fullscreenchange', syncFullscreen);
+  }, []);
+
+  const toggleFullscreen = async () => {
+    const element = matchRef.current;
+    if (!element) return;
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else if (element.requestFullscreen) await element.requestFullscreen();
+    } catch (error) {
+      console.error('PoolBall could not change fullscreen mode:', error);
+    }
+  };
 
   const changePhase = (next: GamePhase) => {
     phaseRef.current = next;
@@ -359,6 +451,12 @@ export default function App() {
 
   const getPoint = (event: PointerEvent<HTMLCanvasElement>) => {
     const rect = event.currentTarget.getBoundingClientRect();
+    if (rotated) {
+      return {
+        x: ((event.clientY - rect.top) / rect.height) * WORLD.width,
+        y: (1 - (event.clientX - rect.left) / rect.width) * WORLD.height,
+      };
+    }
     return {
       x: ((event.clientX - rect.left) / rect.width) * WORLD.width,
       y: ((event.clientY - rect.top) / rect.height) * WORLD.height,
@@ -422,6 +520,8 @@ export default function App() {
     if (animationRef.current) cancelAnimationFrame(animationRef.current);
     worldRef.current = null;
     dragRef.current = null;
+    setRotated(false);
+    if (document.fullscreenElement) void document.exitFullscreen();
     setPaused(false);
     setScreen('menu');
   };
@@ -512,14 +612,28 @@ export default function App() {
       )}
 
       {(screen === 'game' || screen === 'over') && (
-        <section className="match-layout">
+        <section ref={matchRef} className={'match-layout ' + (rotated ? 'match-layout-rotated' : '')}>
           <header className="match-topbar">
             <button className="round-button back-button" onClick={returnToMenu} aria-label="Back to menu">←</button>
             <div className="match-title">
               <span>POOLBALL ARENA</span>
               <strong>QUICK MATCH</strong>
             </div>
-            <button className="round-button pause-button" onClick={() => setPaused(true)} aria-label="Pause game">Ⅱ</button>
+            <div className="match-actions">
+              <button
+                className={'round-button rotate-button ' + (rotated ? 'is-active' : '')}
+                onClick={() => setRotated((value) => !value)}
+                aria-label={rotated ? 'Return field to portrait' : 'Rotate field to landscape'}
+                title={rotated ? 'Portrait field' : 'Rotate field'}
+              >⟳</button>
+              <button
+                className="round-button fullscreen-button"
+                onClick={toggleFullscreen}
+                aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+                title={isFullscreen ? 'Exit fullscreen' : 'Fullscreen'}
+              >{isFullscreen ? '×' : '⛶'}</button>
+              <button className="round-button pause-button" onClick={() => setPaused(true)} aria-label="Pause game">Ⅱ</button>
+            </div>
           </header>
 
           <div className="score-card">
