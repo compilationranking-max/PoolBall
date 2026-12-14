@@ -1,8 +1,8 @@
 export const WORLD = {
   width: 600,
   height: 1000,
-  field: { left: 32, right: 568, top: 32, bottom: 968 },
-  goalWidth: 160,
+  field: { left: 32, right: 568, top: 80, bottom: 920 },
+  goalWidth: 192,
   goalDepth: 72,
 } as const;
 
