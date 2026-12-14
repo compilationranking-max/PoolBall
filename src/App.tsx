@@ -219,6 +219,7 @@ export default function App() {
   const [power, setPower] = useState(0);
   const [goalMessage, setGoalMessage] = useState('');
   const [paused, setPaused] = useState(false);
+  const [difficulty, setDifficulty] = useState<'easy' | 'normal' | 'hard'>('normal');
 
   const changePhase = (next: GamePhase) => {
     phaseRef.current = next;
@@ -271,7 +272,8 @@ export default function App() {
           context.lineWidth = 2;
           context.stroke();
         }
-        drawPlayer(context, player.body.position.x, player.body.position.y, player.team, PHYSICS.playerRadius);
+        const playerPosition = interpolateBody(player.body);
+        drawPlayer(context, playerPosition.x, playerPosition.y, player.team, PHYSICS.playerRadius);
       }
       const ballPosition = interpolateBody(world.ball);
       drawBall(context, ballPosition.x, ballPosition.y, PHYSICS.ballRadius);
@@ -322,7 +324,8 @@ export default function App() {
           botDelayRef.current -= 1;
           if (botDelayRef.current <= 0) {
             const shot = createBotShot(world);
-            launchPlayerInDirection(shot.player.body, shot.dx, shot.dy, shot.speed);
+            const difficultyScale = difficulty === 'easy' ? 0.72 : difficulty === 'hard' ? 1.12 : 1;
+            launchPlayerInDirection(shot.player.body, shot.dx, shot.dy, shot.speed * difficultyScale);
             world.quietFrames = 0;
             changePhase('moving');
           }
@@ -347,7 +350,7 @@ export default function App() {
 
     animationRef.current = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(animationRef.current);
-  }, [screen, paused]);
+  }, [screen, paused, difficulty]);
 
   const getPoint = (event: PointerEvent<HTMLCanvasElement>) => {
     const rect = event.currentTarget.getBoundingClientRect();
@@ -429,72 +432,163 @@ export default function App() {
           : 'FULL TIME';
 
   return (
-    <main className="app">
+    <main className="app-shell">
       {screen === 'menu' && (
-        <section className="menu">
-          <div className="ball-mark">⚽</div>
-          <p className="eyebrow">A LITTLE FOOTBALL. A LOT OF STRATEGY.</p>
-          <h1>POOL<span>BALL</span></h1>
-          <p className="sub">Flick. Collide. Score.</p>
-          <button className="primary" onClick={startMatch}>PLAY VS BOT <b>→</b></button>
-          <small>Single player · First to 3 goals</small>
+        <section className="home-layout">
+          <div className="home-hero">
+            <div className="hero-sunburst" />
+            <div className="hero-topline">
+              <span className="arcade-pill"><span className="arcade-dot" /> ARCADE SPORTS</span>
+              <span className="hero-ball-stamp">⚽</span>
+            </div>
+            <p className="hero-kicker">THE LITTLE GAME WITH BIG GOALS</p>
+            <h1>POOL<span>BALL</span></h1>
+            <p className="hero-copy">Flick your team. Find the angle. Score big!</p>
+            <div className="hero-tokens" aria-hidden="true">
+              <div className="hero-token hero-token-blue">★</div>
+              <div className="hero-football">⚽</div>
+              <div className="hero-token hero-token-red">★</div>
+            </div>
+          </div>
+
+          <div className="home-card">
+            <div className="card-heading-row">
+              <div>
+                <span className="mini-kicker">READY, PLAYER?</span>
+                <h2>Pick your challenge</h2>
+              </div>
+              <div className="whistle-sticker">GO!</div>
+            </div>
+
+            <div className="difficulty-grid" aria-label="Bot difficulty">
+              <button
+                className={`difficulty-option easy ${difficulty === 'easy' ? 'selected' : ''}`}
+                onClick={() => setDifficulty('easy')}
+                aria-pressed={difficulty === 'easy'}
+              >
+                <span className="difficulty-face">🙂</span>
+                <strong>Easy</strong>
+                <small>Warm up</small>
+              </button>
+              <button
+                className={`difficulty-option normal ${difficulty === 'normal' ? 'selected' : ''}`}
+                onClick={() => setDifficulty('normal')}
+                aria-pressed={difficulty === 'normal'}
+              >
+                <span className="difficulty-face">😎</span>
+                <strong>Medium</strong>
+                <small>Good match</small>
+              </button>
+              <button
+                className={`difficulty-option hard ${difficulty === 'hard' ? 'selected' : ''}`}
+                onClick={() => setDifficulty('hard')}
+                aria-pressed={difficulty === 'hard'}
+              >
+                <span className="difficulty-face">😈</span>
+                <strong>Hard</strong>
+                <small>Bring it on</small>
+              </button>
+            </div>
+
+            <button className="play-button" onClick={startMatch}>
+              <span className="play-icon">▶</span>
+              <span>PLAY VS BOT</span>
+              <span className="play-arrow">→</span>
+            </button>
+
+            <div className="online-teaser">
+              <span className="online-lock">✦</span>
+              <span><strong>ONLINE MULTIPLAYER</strong><small>Coming soon</small></span>
+              <span className="soon-tag">SOON</span>
+            </div>
+          </div>
+          <p className="home-footnote">PULL BACK <b>•</b> LET GO <b>•</b> HAVE FUN</p>
         </section>
       )}
 
       {(screen === 'game' || screen === 'over') && (
-        <section className="game-wrap">
-          <header>
-            <button className="quiet" onClick={() => setPaused(true)} aria-label="Pause game">Ⅱ</button>
-            <div className="score">
-              <i className="blue-dot" /><b>{score.blue}</b><small>—</small><b>{score.red}</b><i className="red-dot" />
+        <section className="match-layout">
+          <header className="match-topbar">
+            <button className="round-button back-button" onClick={returnToMenu} aria-label="Back to menu">←</button>
+            <div className="match-title">
+              <span>POOLBALL ARENA</span>
+              <strong>QUICK MATCH</strong>
             </div>
-            <button className="quiet" onClick={() => setPaused(true)} aria-label="Game menu">•••</button>
+            <button className="round-button pause-button" onClick={() => setPaused(true)} aria-label="Pause game">Ⅱ</button>
           </header>
-          <div className="turn-label">
-            <i className={turn === 'blue' ? 'blue-dot' : 'red-dot'} />
-            {phaseLabel}
+
+          <div className="score-card">
+            <div className="score-team blue-team">
+              <span className="team-badge">★</span>
+              <span className="team-name">YOU</span>
+              <strong>{score.blue}</strong>
+            </div>
+            <div className="versus-badge">VS</div>
+            <div className="score-team red-team">
+              <strong>{score.red}</strong>
+              <span className="team-name">BOT</span>
+              <span className="team-badge">★</span>
+            </div>
           </div>
-          <div className="pitch-shell">
-            <canvas
-              ref={canvasRef}
-              width={WORLD.width}
-              height={WORLD.height}
-              onPointerDown={handlePointerDown}
-              onPointerMove={handlePointerMove}
-              onPointerUp={handlePointerUp}
-              onPointerCancel={handlePointerUp}
-            />
+
+          <div className={`turn-banner ${turn === 'blue' ? 'turn-blue' : 'turn-red'}`}>
+            <span className="turn-pulse" />
+            <strong>{phaseLabel}</strong>
+            {power > 0 && <span className="power-chip">{power}% POWER</span>}
           </div>
-          <footer>
-            <span>{phase === 'aim' ? 'PULL A BLUE DISC BACK, THEN RELEASE' : 'WAIT FOR ALL DISCS TO SETTLE'}</span>
-            <span>{power > 0 ? 'POWER ' + power + '%' : 'POOLBALL · PHYSICS TEST'}</span>
-          </footer>
-          {goalMessage && phase === 'goal' && <div className="goal-toast">{goalMessage}</div>}
+
+          <div className="pitch-frame">
+            <div className="pitch-inner">
+              <canvas
+                ref={canvasRef}
+                width={WORLD.width}
+                height={WORLD.height}
+                onPointerDown={handlePointerDown}
+                onPointerMove={handlePointerMove}
+                onPointerUp={handlePointerUp}
+                onPointerCancel={handlePointerUp}
+              />
+            </div>
+          </div>
+
+          <div className="game-hint">
+            <span className="hint-hand">☝</span>
+            <span>{phase === 'aim' ? 'PULL A BLUE PLAYER BACK TO SHOOT' : 'WATCH THE ACTION!'}</span>
+            <span className="hint-ball">⚽</span>
+          </div>
+
+          {goalMessage && phase === 'goal' && <div className="goal-toast">{goalMessage} 🎉</div>}
         </section>
       )}
 
       {paused && (
-        <div className="overlay">
-          <div className="dialog">
-            <h2>PAUSED</h2>
-            <button className="primary" onClick={() => setPaused(false)}>RESUME</button>
-            <button className="secondary" onClick={startMatch}>RESTART MATCH</button>
-            <button className="text-button" onClick={returnToMenu}>MAIN MENU</button>
+        <div className="modal-backdrop">
+          <div className="game-modal">
+            <div className="modal-sticker">⏸</div>
+            <span className="mini-kicker">TAKE A BREATHER</span>
+            <h2>Game paused!</h2>
+            <button className="play-button modal-play" onClick={() => setPaused(false)}>▶ &nbsp; RESUME</button>
+            <button className="modal-secondary" onClick={startMatch}>↻ &nbsp; RESTART MATCH</button>
+            <button className="modal-link" onClick={returnToMenu}>BACK TO HOME</button>
           </div>
         </div>
       )}
 
       {screen === 'over' && winner && (
-        <div className="overlay">
-          <div className="dialog">
-            <p className="eyebrow">FULL TIME</p>
-            <h2>{winner === 'blue' ? 'YOU WIN!' : 'BOT WINS'}</h2>
-            <p className="final-score">{score.blue} — {score.red}</p>
-            <button className="primary" onClick={startMatch}>PLAY AGAIN</button>
-            <button className="text-button" onClick={returnToMenu}>MAIN MENU</button>
+        <div className="modal-backdrop">
+          <div className="game-modal">
+            <div className="modal-sticker trophy-sticker">🏆</div>
+            <span className="mini-kicker">FULL TIME</span>
+            <h2>{winner === 'blue' ? 'You smashed it!' : 'Bot takes the win!'}</h2>
+            <div className="final-score-card">
+              <span>YOU</span><strong>{score.blue} - {score.red}</strong><span>BOT</span>
+            </div>
+            <button className="play-button modal-play" onClick={startMatch}>↻ &nbsp; PLAY AGAIN</button>
+            <button className="modal-link" onClick={returnToMenu}>BACK TO HOME</button>
           </div>
         </div>
       )}
     </main>
   );
+
 }
