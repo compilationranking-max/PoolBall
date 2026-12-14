@@ -80,8 +80,8 @@ export function createPoolWorld(): PoolWorld {
   engine.gravity.x = 0;
   engine.gravity.y = 0;
   engine.gravity.scale = 0;
-  engine.positionIterations = 12;
-  engine.velocityIterations = 10;
+  engine.positionIterations = 14;
+  engine.velocityIterations = 12;
   engine.constraintIterations = 4;
   engine.timing.timeScale = 1;
 
