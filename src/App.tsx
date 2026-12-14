@@ -631,7 +631,7 @@ export default function App() {
                 onClick={() => setRotated((value) => !value)}
                 aria-label={rotated ? 'Return field to portrait' : 'Rotate field to landscape'}
                 title={rotated ? 'Portrait field' : 'Rotate field'}
-              >⟳</button>
+              ><span className="rotate-glyph">⟳</span><span className="rotate-word">ROTATE</span></button>
               <button
                 className="round-button fullscreen-button"
                 onClick={toggleFullscreen}
