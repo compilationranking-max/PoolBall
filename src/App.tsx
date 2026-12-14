@@ -265,7 +265,12 @@ function drawAim(ctx: CanvasRenderingContext2D, world: PoolWorld, drag: DragStat
   const labelY = y - PHYSICS.playerRadius - 20;
   ctx.fillStyle = '#17251f';
   ctx.beginPath();
-  ctx.roundRect(x - 31, labelY - 10, 62, 20, 8);
+  ctx.moveTo(x - 23, labelY - 10);
+  ctx.arcTo(x + 31, labelY - 10, x + 31, labelY + 10, 8);
+  ctx.arcTo(x + 31, labelY + 10, x - 31, labelY + 10, 8);
+  ctx.arcTo(x - 31, labelY + 10, x - 31, labelY - 10, 8);
+  ctx.arcTo(x - 31, labelY - 10, x + 31, labelY - 10, 8);
+  ctx.closePath();
   ctx.fill();
   ctx.fillStyle = '#fff8e8';
   ctx.font = '900 10px Nunito, sans-serif';
