@@ -13,13 +13,13 @@ export const PHYSICS = {
   // Density controls mass. Players are deliberately heavier than the ball,
   // so a clean disc hit transfers noticeable momentum into the football.
   playerDensity: 0.0022,
-  ballDensity: 0.0031,
+  ballDensity: 0.0042,
 
-  playerRestitution: 0.72,
-  ballRestitution: 0.68,
+  playerRestitution: 0.70,
+  ballRestitution: 0.76,
   wallRestitution: 0.66,
-  playerFriction: 0.045,
-  ballFriction: 0.025,
+  playerFriction: 0.035,
+  ballFriction: 0.018,
   wallFriction: 0.08,
   playerAirDrag: 0.014,
   ballAirDrag: 0.012,
