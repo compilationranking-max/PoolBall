@@ -537,8 +537,8 @@ button:focus-visible { outline: 4px solid #1d9dbb; outline-offset: 4px; }
   position:absolute;
   left:50%;
   top:50%;
-  width:min(62svh,55.2vw);
-  height:min(92vw,103.34svh);
+  width:calc(min(62svh,55.2vw) - 22px);
+  height:calc(min(92vw,103.34svh) - 22px);
   max-width:none;
   transform:translate(-50%,-50%) rotate(90deg);
   transform-origin:center center;
@@ -561,8 +561,8 @@ button:focus-visible { outline: 4px solid #1d9dbb; outline-offset: 4px; }
   height:min(60svh,56.4vw);
 }
 .match-layout-rotated:fullscreen .pitch-inner canvas {
-  width:min(60svh,56.4vw);
-  height:min(94vw,100svh);
+  width:calc(min(60svh,56.4vw) - 22px);
+  height:calc(min(94vw,100svh) - 22px);
 }
 .match-layout-rotated:fullscreen .match-topbar { width:min(100%,1000px); }
 .match-layout-rotated:fullscreen .score-card { min-height:56px; }
@@ -578,8 +578,8 @@ button:focus-visible { outline: 4px solid #1d9dbb; outline-offset: 4px; }
     height:min(59svh,55.2vw);
   }
   .match-layout-rotated .pitch-inner canvas {
-    width:min(59svh,55.2vw);
-    height:min(92vw,103.34svh);
+    width:calc(min(59svh,55.2vw) - 22px);
+    height:calc(min(92vw,103.34svh) - 22px);
   }
 }
 @media (max-width:520px) {
@@ -591,7 +591,7 @@ button:focus-visible { outline: 4px solid #1d9dbb; outline-offset: 4px; }
     height:min(56svh,57.6vw);
   }
   .match-layout-rotated .pitch-inner canvas {
-    width:min(56svh,57.6vw);
-    height:min(96vw,103.34svh);
+    width:calc(min(56svh,57.6vw) - 22px);
+    height:calc(min(96vw,103.34svh) - 22px);
   }
 }
