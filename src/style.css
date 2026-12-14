@@ -557,12 +557,12 @@ button:focus-visible { outline: 4px solid #1d9dbb; outline-offset: 4px; }
     linear-gradient(145deg,#c9f1ed,#9edee8);
 }
 .match-layout-rotated:fullscreen .pitch-frame {
-  width:min(94vw,100svh);
-  height:min(60svh,56.4vw);
+  width:min(94vw,113.34svh);
+  height:min(68svh,60.52vw);
 }
 .match-layout-rotated:fullscreen .pitch-inner canvas {
-  width:calc(min(60svh,56.4vw) - 22px);
-  height:calc(min(94vw,100svh) - 22px);
+  width:calc(min(68svh,60.52vw) - 22px);
+  height:calc(min(94vw,113.34svh) - 22px);
 }
 .match-layout-rotated:fullscreen .match-topbar { width:min(100%,1000px); }
 .match-layout-rotated:fullscreen .score-card { min-height:56px; }
