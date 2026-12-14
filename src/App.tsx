@@ -7,7 +7,7 @@ const blue=[[170,720],[300,760],[430,720],[220,865],[380,865]];
 const red=[[170,280],[300,240],[430,280],[220,135],[380,135]];
 export default function App(){
  const canvas=useRef<HTMLCanvasElement>(null), engine=useRef<Engine|null>(null), discs=useRef<Disc[]>([]), ball=useRef<Body|null>(null), raf=useRef(0);
- const drag=useRef<{i:number;x:number;y:number;cx:number;cy:number}|null>(null), turnRef=useRef<Team>('blue'), lastShot=useRef(0);
+ const drag=useRef<{i:number;x:number;y:number;cx:number;cy:number}|null>(null), turnRef=useRef<Team>('blue'), lastShot=useRef(0), botShot=useRef(false);
  const [screen,setScreen]=useState<'menu'|'game'|'over'>('menu'),[turn,setTurn]=useState<Team>('blue'),[score,setScore]=useState({blue:0,red:0}),[winner,setWinner]=useState<Team|null>(null),[power,setPower]=useState(0),[paused,setPaused]=useState(false);
  const resetPositions=()=>{discs.current.forEach((d,i)=>Body.setPosition(d.body,d.team==='blue'?{x:blue[i%5][0],y:blue[i%5][1]}:{x:red[i%5][0],y:red[i%5][1]}));if(ball.current){Body.setPosition(ball.current,{x:W/2,y:H/2});Body.setVelocity(ball.current,{x:0,y:0});}discs.current.forEach(d=>Body.setVelocity(d.body,{x:0,y:0}));};
  const start=()=>{if(raf.current)cancelAnimationFrame(raf.current);const e=Engine.create({enableSleeping:false});e.gravity.x=0;e.gravity.y=0;e.positionIterations=8;e.velocityIterations=8;engine.current=e;
@@ -18,7 +18,7 @@ export default function App(){
  blue.forEach(p=>{const b=Bodies.circle(p[0],p[1],PR,{restitution:.88,friction:.02,frictionAir:.035,density:.0022,label:'blue'});all.push({body:b,team:'blue'});Composite.add(e.world,b);});
  red.forEach(p=>{const b=Bodies.circle(p[0],p[1],PR,{restitution:.88,friction:.02,frictionAir:.035,density:.0022,label:'red'});all.push({body:b,team:'red'});Composite.add(e.world,b);});
  discs.current=all;ball.current=Bodies.circle(W/2,H/2,BR,{restitution:.9,friction:.01,frictionAir:.022,density:.0011,label:'ball'});Composite.add(e.world,ball.current);
- turnRef.current='blue';setTurn('blue');setScore({blue:0,red:0});setWinner(null);setPaused(false);setScreen('game');};
+ turnRef.current='blue';lastShot.current=0;botShot.current=false;setTurn('blue');setScore({blue:0,red:0});setWinner(null);setPaused(false);setScreen('game');};
  useEffect(()=>{if(screen!=='game'||paused)return;const c=canvas.current,ctx=c?.getContext('2d'),e=engine.current;if(!c||!ctx||!e)return;let last=performance.now(),acc=0,quiet=0,botQueued=false;
  const draw=(now:number)=>{acc+=Math.min(40,now-last);last=now;while(acc>=1000/60){Engine.update(e,1000/60);acc-=1000/60;}
  ctx.clearRect(0,0,W,H);ctx.fillStyle='#287b43';ctx.fillRect(0,0,W,H);for(let i=0;i<10;i+=2){ctx.fillStyle='#0000000c';ctx.fillRect(16,i*100+16,W-32,100);}
@@ -28,8 +28,8 @@ export default function App(){
  const moving=bodies.some(b=>Math.hypot(b.velocity.x,b.velocity.y)>.16);
  if(moving)quiet=0;else quiet++;
  if(ball.current&&((ball.current.position.y<0&&Math.abs(ball.current.position.x-W/2)<G/2-BR)||(ball.current.position.y>H&&Math.abs(ball.current.position.x-W/2)<G/2-BR))){const who=ball.current.position.y<0?'blue':'red';setScore(s=>{const n={...s,[who]:s[who]+1};if(n[who]>=3){setWinner(who);setScreen('over');}return n;});resetPositions();turnRef.current='blue';setTurn('blue');quiet=0;}
- if(turnRef.current==='red'&&!moving&&quiet>25&&!botQueued){botQueued=true;window.setTimeout(()=>{if(!engine.current||turnRef.current!=='red')return;const b=ball.current;if(!b)return;const options=discs.current.filter(d=>d.team==='red');const chosen=options.reduce((a,d)=>Math.hypot(d.body.position.x-b.position.x,d.body.position.y-b.position.y)<Math.hypot(a.body.position.x-b.position.x,a.body.position.y-b.position.y)?d:a,options[0]);const dx=b.position.x-chosen.body.position.x,dy=b.position.y-chosen.body.position.y,len=Math.hypot(dx,dy)||1;Body.applyForce(chosen.body,chosen.body.position,{x:dx/len*.018,y:dy/len*.018});botQueued=false;quiet=0;},350);}
- if(turnRef.current==='blue'&&!moving&&quiet>30&&lastShot.current>0){turnRef.current='red';setTurn('red');lastShot.current=0;quiet=0;}
+ if(turnRef.current==='red'&&!moving&&quiet>25&&!botQueued){botQueued=true;window.setTimeout(()=>{if(!engine.current||turnRef.current!=='red')return;const b=ball.current;if(!b)return;const options=discs.current.filter(d=>d.team==='red');const chosen=options.reduce((a,d)=>Math.hypot(d.body.position.x-b.position.x,d.body.position.y-b.position.y)<Math.hypot(a.body.position.x-b.position.x,a.body.position.y-b.position.y)?d:a,options[0]);const dx=b.position.x-chosen.body.position.x,dy=b.position.y-chosen.body.position.y,len=Math.hypot(dx,dy)||1;Body.applyForce(chosen.body,chosen.body.position,{x:dx/len*.018,y:dy/len*.018});botShot.current=true;botQueued=false;quiet=0;},350);}
+ if(turnRef.current==='blue'&&!moving&&quiet>30&&lastShot.current>0){turnRef.current='red';setTurn('red');lastShot.current=0;quiet=0;}\n if(turnRef.current==='red'&&!moving&&quiet>35&&botShot.current){turnRef.current='blue';setTurn('blue');botShot.current=false;quiet=0;}
  raf.current=requestAnimationFrame(draw);};
  raf.current=requestAnimationFrame(draw);return()=>cancelAnimationFrame(raf.current);},[screen,paused]);
  const pos=(ev:React.PointerEvent<HTMLCanvasElement>)=>{const r=ev.currentTarget.getBoundingClientRect();return{x:(ev.clientX-r.left)/r.width*W,y:(ev.clientY-r.top)/r.height*H};};
