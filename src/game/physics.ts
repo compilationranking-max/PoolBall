@@ -34,6 +34,20 @@ function addWall(engine: Engine, x: number, y: number, width: number, height: nu
   return wall;
 }
 
+function addPlayerOnlyGoalLine(engine: Engine, x: number, y: number, width: number, height: number, label: string) {
+  const barrier = Bodies.rectangle(x, y, width, height, {
+    isStatic: true,
+    label,
+    restitution: PHYSICS.wallRestitution,
+    friction: PHYSICS.wallFriction,
+    collisionFilter: {
+      category: 0x0008,
+      mask: 0x0002, // Only player discs collide; the football can enter the goal.
+    },
+  });
+  Composite.add(engine.world, barrier);
+}
+
 function createBoundaries(engine: Engine) {
   const { left, right, top, bottom } = WORLD.field;
 
@@ -48,6 +62,11 @@ function createBoundaries(engine: Engine) {
   addWall(engine, GOAL_RIGHT + rightSegmentWidth / 2, top - 8, rightSegmentWidth, 16, 'top-wall-right');
   addWall(engine, left + leftSegmentWidth / 2, bottom + 8, leftSegmentWidth, 16, 'bottom-wall-left');
   addWall(engine, GOAL_RIGHT + rightSegmentWidth / 2, bottom + 8, rightSegmentWidth, 16, 'bottom-wall-right');
+
+  // Puck-only end-line barriers keep player tokens on the field while
+  // leaving the smaller football free to pass through either goal mouth.
+  addPlayerOnlyGoalLine(engine, WORLD.width / 2, top, WORLD.goalWidth, 12, 'top-goal-player-line');
+  addPlayerOnlyGoalLine(engine, WORLD.width / 2, bottom, WORLD.goalWidth, 12, 'bottom-goal-player-line');
 
   // Goal tunnels. Their side rails and back stop contain the ball after it
   // passes through the goal mouth; the goal is detected before the back stop.
@@ -70,6 +89,7 @@ function makePlayer(x: number, y: number, team: Team, index: number): PlayerDisc
     frictionStatic: 0.45,
     frictionAir: PHYSICS.playerAirDrag,
     slop: 0.015,
+    collisionFilter: { category: 0x0002, mask: 0xFFFFFFFF },
   });
   Body.setInertia(body, Infinity); // These are sliding pucks, not rolling wheels.
   return { body, team, index };
@@ -100,6 +120,7 @@ export function createPoolWorld(): PoolWorld {
     frictionStatic: 0.35,
     frictionAir: PHYSICS.ballAirDrag,
     slop: 0.01,
+    collisionFilter: { category: 0x0004, mask: 0xFFFFFFFF },
   });
   Body.setInertia(ball, Infinity); // Keep the football's artwork upright while it slides.
   Composite.add(engine.world, ball);
