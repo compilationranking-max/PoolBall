@@ -45,21 +45,24 @@ function drawPitch(ctx: CanvasRenderingContext2D) {
   const goalRight = WORLD.width / 2 + WORLD.goalWidth / 2;
 
   ctx.clearRect(0, 0, WORLD.width, WORLD.height);
-  ctx.fillStyle = '#f18472';
+  ctx.fillStyle = '#f28e7c';
   ctx.fillRect(0, 0, WORLD.width, WORLD.height);
-  drawGoalNet(ctx, goalLeft, 0, WORLD.goalWidth, top + 2, '#20d5e9');
-  drawGoalNet(ctx, goalLeft, bottom - 2, WORLD.goalWidth, WORLD.height - bottom + 2, '#ff6574');
 
-  ctx.fillStyle = '#50b943';
+  // The net panels sit beyond the end lines, with a soft coral mesh.
+  drawGoalNet(ctx, goalLeft, 0, WORLD.goalWidth, top + 2, '#f7b9ae');
+  drawGoalNet(ctx, goalLeft, bottom - 2, WORLD.goalWidth, WORLD.height - bottom + 2, '#f6b2a6');
+
+  // Bright, flat grass with the distinct horizontal bands from the reference.
+  ctx.fillStyle = '#51b944';
   ctx.fillRect(left, top, right - left, bottom - top);
+  const bandHeight = (bottom - top) / 10;
   for (let band = 0; band < 10; band += 1) {
-    if (band % 2 === 0) {
-      ctx.fillStyle = 'rgba(15, 105, 36, 0.075)';
-      ctx.fillRect(left, top + band * ((bottom - top) / 10), right - left, (bottom - top) / 10);
-    }
+    ctx.fillStyle = band % 2 === 0 ? 'rgba(24, 133, 43, 0.10)' : 'rgba(255,255,255,0.025)';
+    ctx.fillRect(left, top + band * bandHeight, right - left, bandHeight);
   }
 
-  ctx.strokeStyle = '#ffffff';
+  // Pitch outline intentionally uses the bold white strokes of the original.
+  ctx.strokeStyle = '#fff';
   ctx.lineWidth = 7;
   ctx.lineCap = 'square';
   ctx.beginPath();
@@ -76,24 +79,26 @@ function drawPitch(ctx: CanvasRenderingContext2D) {
   ctx.moveTo(left, WORLD.height / 2);
   ctx.lineTo(right, WORLD.height / 2);
   ctx.stroke();
+
   ctx.beginPath();
   ctx.arc(WORLD.width / 2, WORLD.height / 2, 91, 0, Math.PI * 2);
   ctx.stroke();
 
-  ctx.lineWidth = 5;
   ctx.strokeRect(WORLD.width / 2 - 150, top, 300, 130);
   ctx.strokeRect(WORLD.width / 2 - 150, bottom - 130, 300, 130);
   ctx.strokeRect(WORLD.width / 2 - 76, top, 152, 57);
   ctx.strokeRect(WORLD.width / 2 - 76, bottom - 57, 152, 57);
 
+  // Cyan upper goal frame and coral lower goal frame.
   ctx.lineWidth = 9;
-  ctx.strokeStyle = '#21d0e5';
-  ctx.strokeRect(goalLeft, -1, WORLD.goalWidth, 35);
-  ctx.strokeStyle = '#ff6473';
-  ctx.strokeRect(goalLeft, WORLD.height - 34, WORLD.goalWidth, 35);
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = '#16c4df';
+  ctx.strokeRect(goalLeft, 4, WORLD.goalWidth, top - 4);
+  ctx.strokeStyle = '#f2696b';
+  ctx.strokeRect(goalLeft, bottom, WORLD.goalWidth, WORLD.height - bottom - 4);
 
   ctx.lineCap = 'round';
-  ctx.fillStyle = 'rgba(255,255,255,0.9)';
+  ctx.fillStyle = 'rgba(255,255,255,0.95)';
   ctx.beginPath();
   ctx.arc(WORLD.width / 2, WORLD.height / 2, 4, 0, Math.PI * 2);
   ctx.fill();
