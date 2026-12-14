@@ -156,6 +156,12 @@ export function resetPoolWorld(world: PoolWorld) {
   world.quietFrames = 0;
 }
 
+export function launchPlayerInDirection(body: Body, directionX: number, directionY: number, speed: number) {
+  const length = Math.hypot(directionX, directionY) || 1;
+  Body.setVelocity(body, { x: (directionX / length) * speed, y: (directionY / length) * speed });
+  Body.setAngularVelocity(body, 0);
+}
+
 export function shootPlayer(body: Body, dragX: number, dragY: number) {
   const dragLength = Math.hypot(dragX, dragY);
   if (dragLength < PHYSICS.minimumDrag) return 0;
@@ -169,8 +175,7 @@ export function shootPlayer(body: Body, dragX: number, dragY: number) {
   const speed = PHYSICS.minimumShotSpeed
     + curvedStrength * (PHYSICS.maximumShotSpeed - PHYSICS.minimumShotSpeed);
 
-  Body.setVelocity(body, { x: directionX * speed, y: directionY * speed });
-  Body.setAngularVelocity(body, 0);
+  launchPlayerInDirection(body, directionX, directionY, speed);
   return strength;
 }
 
