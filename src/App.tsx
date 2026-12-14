@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { Bodies, Body, Composite, Engine } from 'matter-js';
 const W=600,H=1000,G=190,PR=31,BR=13;
 type Team='blue'|'red'; type Disc={body:Body;team:Team};
@@ -32,7 +32,7 @@ export default function App(){
  if(turnRef.current==='blue'&&!moving&&quiet>30&&lastShot.current>0){turnRef.current='red';setTurn('red');lastShot.current=0;quiet=0;}\n if(turnRef.current==='red'&&!moving&&quiet>35&&botShot.current){turnRef.current='blue';setTurn('blue');botShot.current=false;quiet=0;}
  raf.current=requestAnimationFrame(draw);};
  raf.current=requestAnimationFrame(draw);return()=>cancelAnimationFrame(raf.current);},[screen,paused]);
- const pos=(ev:React.PointerEvent<HTMLCanvasElement>)=>{const r=ev.currentTarget.getBoundingClientRect();return{x:(ev.clientX-r.left)/r.width*W,y:(ev.clientY-r.top)/r.height*H};};
+ const pos=(ev:PointerEvent<HTMLCanvasElement>)=>{const r=ev.currentTarget.getBoundingClientRect();return{x:(ev.clientX-r.left)/r.width*W,y:(ev.clientY-r.top)/r.height*H};};
  const down=(ev:React.PointerEvent<HTMLCanvasElement>)=>{if(turnRef.current!=='blue'||paused)return;const p=pos(ev),i=discs.current.findIndex(d=>d.team==='blue'&&Math.hypot(d.body.position.x-p.x,d.body.position.y-p.y)<PR+9);if(i>=0){drag.current={i,x:p.x,y:p.y,cx:p.x,cy:p.y};ev.currentTarget.setPointerCapture(ev.pointerId);}};
  const move=(ev:React.PointerEvent<HTMLCanvasElement>)=>{if(!drag.current)return;const p=pos(ev);drag.current.cx=p.x;drag.current.cy=p.y;setPower(Math.round(clamp(Math.hypot(p.x-drag.current.x,p.y-drag.current.y)/2.1,0,100)));};
  const up=()=>{const d=drag.current;if(!d)return;const dx=d.x-d.cx,dy=d.y-d.cy,len=Math.hypot(dx,dy);if(len>8){const body=discs.current[d.i].body,force=clamp(len,0,220)*.00019;Body.applyForce(body,body.position,{x:dx/(len||1)*force,y:dy/(len||1)*force});lastShot.current=1;}drag.current=null;setPower(0);};
