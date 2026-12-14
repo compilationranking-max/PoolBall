@@ -354,10 +354,16 @@ export default function App() {
 
     const render = () => {
       const interpolation = clamp(accumulator / PHYSICS.fixedStepMs, 0, 1);
-      const interpolateBody = (body: { position: { x: number; y: number }; positionPrev: { x: number; y: number } }) => ({
-        x: body.positionPrev.x + (body.position.x - body.positionPrev.x) * interpolation,
-        y: body.positionPrev.y + (body.position.y - body.positionPrev.y) * interpolation,
-      });
+      const interpolateBody = (body: { position: { x: number; y: number }; velocity: { x: number; y: number }; positionPrev?: { x: number; y: number } }) => {
+        const previous = body.positionPrev ?? {
+          x: body.position.x - body.velocity.x,
+          y: body.position.y - body.velocity.y,
+        };
+        return {
+          x: previous.x + (body.position.x - previous.x) * interpolation,
+          y: previous.y + (body.position.y - previous.y) * interpolation,
+        };
+      };
       drawPitch(context);
       for (let i = 0; i < world.players.length; i += 1) {
         const player = world.players[i];
