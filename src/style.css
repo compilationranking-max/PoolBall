@@ -531,14 +531,28 @@ button:focus-visible { outline: 4px solid #1d9dbb; outline-offset: 4px; }
   height:min(62svh,55.2vw);
   aspect-ratio:5 / 3;
   flex:0 0 auto;
+  padding:0;
+  border:0;
+  border-radius:0;
+  background:transparent;
+  box-shadow:none;
 }
-.match-layout-rotated .pitch-inner { position:relative; width:100%; height:100%; overflow:hidden; }
+.match-layout-rotated .pitch-inner {
+  position:relative;
+  width:100%;
+  height:100%;
+  overflow:hidden;
+  border:4px solid var(--ink);
+  border-radius:16px;
+  outline:2px solid rgba(255,255,255,.65);
+  box-shadow:0 7px 0 var(--ink), 0 17px 28px rgba(34,75,65,.18);
+}
 .match-layout-rotated .pitch-inner canvas {
   position:absolute;
   left:50%;
   top:50%;
-  width:calc(min(62svh,55.2vw) - 22px);
-  height:calc(min(92vw,103.34svh) - 22px);
+  width:min(62svh,55.2vw);
+  height:min(92vw,103.34svh);
   max-width:none;
   transform:translate(-50%,-50%) rotate(90deg);
   transform-origin:center center;
@@ -561,8 +575,8 @@ button:focus-visible { outline: 4px solid #1d9dbb; outline-offset: 4px; }
   height:min(68svh,60.52vw);
 }
 .match-layout-rotated:fullscreen .pitch-inner canvas {
-  width:calc(min(68svh,60.52vw) - 22px);
-  height:calc(min(94vw,113.34svh) - 22px);
+  width:min(68svh,60.52vw);
+  height:min(94vw,113.34svh);
 }
 .match-layout-rotated:fullscreen .match-topbar { width:min(100%,1000px); }
 .match-layout-rotated:fullscreen .score-card { min-height:56px; }
@@ -578,8 +592,8 @@ button:focus-visible { outline: 4px solid #1d9dbb; outline-offset: 4px; }
     height:min(59svh,55.2vw);
   }
   .match-layout-rotated .pitch-inner canvas {
-    width:calc(min(59svh,55.2vw) - 22px);
-    height:calc(min(92vw,103.34svh) - 22px);
+    width:min(59svh,55.2vw);
+    height:min(92vw,103.34svh);
   }
 }
 @media (max-width:520px) {
@@ -591,8 +605,8 @@ button:focus-visible { outline: 4px solid #1d9dbb; outline-offset: 4px; }
     height:min(56svh,57.6vw);
   }
   .match-layout-rotated .pitch-inner canvas {
-    width:calc(min(56svh,57.6vw) - 22px);
-    height:calc(min(96vw,103.34svh) - 22px);
+    width:min(56svh,57.6vw);
+    height:min(96vw,103.34svh);
   }
 }
 
