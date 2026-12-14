@@ -1,6 +1,6 @@
 # PoolBall
 
-A mobile-first, single-player soccer-pool prototype built with React, TypeScript, Canvas, and Matter.js.
+A mobile-first, single-player soccer-pool game built with React, TypeScript, Canvas, and Matter.js.
 
 ## Run locally
 
@@ -9,22 +9,21 @@ npm install
 npm run dev
 ```
 
-Run the production typecheck/build with:
+Build check:
 
 ```bash
 npm run build
 ```
 
-## Physics foundation
+## Current V1
 
-The simulation is isolated in `src/game/physics.ts`; shared tuning values live in `src/game/physicsConfig.ts`.
+- Matter.js disc-and-ball simulation with configurable physics.
+- Fixed-step physics updates and interpolated rendering.
+- Drag-back-and-release shooting with a power guide.
+- Basic single-player bot with Easy, Medium, and Hard shot-strength settings.
+- First-to-three scoring, goal feedback, pause, restart, and game-over screens.
+- Bright cartoon arcade UI and a portrait striped pitch inspired by the supplied reference.
 
-- Fixed 60 Hz physics updates with interpolated canvas rendering.
-- Matter.js circular bodies for every player disc and the football.
-- Mass ratio, restitution, surface friction, and air drag configured independently.
-- Real pitch, goal-mouth, goal-rail, and back-stop collision geometry.
-- Drag distance maps through a curved power response to a capped launch speed.
-- Turn changes wait for all dynamic bodies to remain below a settling threshold.
-- Bot shots use the same player-body launch and collision simulation as human shots.
+Physics lives in `src/game/physics.ts` and its shared settings in `src/game/physicsConfig.ts`. UI and canvas presentation live in `src/App.tsx` and `src/style.css`.
 
-The numbers are a first tuning pass based on the reference gameplay, not a claim of exact recreation. Compare actual play against the reference and adjust the central physics configuration as needed.
+The UI pass preserves the current movement/shot tuning. Pitch boundaries and goal dimensions are configured centrally to match the reference game's portrait field proportions.
