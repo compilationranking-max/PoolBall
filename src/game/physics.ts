@@ -43,6 +43,7 @@ function addPlayerOnlyGoalLine(engine: Engine, x: number, y: number, width: numb
     collisionFilter: {
       category: 0x0008,
       mask: 0x0002, // Only player discs collide; the football can enter the goal.
+      group: 0,
     },
   });
   Composite.add(engine.world, barrier);
@@ -89,7 +90,7 @@ function makePlayer(x: number, y: number, team: Team, index: number): PlayerDisc
     frictionStatic: 0.45,
     frictionAir: PHYSICS.playerAirDrag,
     slop: 0.015,
-    collisionFilter: { category: 0x0002, mask: 0xFFFFFFFF },
+    collisionFilter: { category: 0x0002, mask: 0xFFFFFFFF, group: 0 },
   });
   Body.setInertia(body, Infinity); // These are sliding pucks, not rolling wheels.
   return { body, team, index };
@@ -120,7 +121,7 @@ export function createPoolWorld(): PoolWorld {
     frictionStatic: 0.35,
     frictionAir: PHYSICS.ballAirDrag,
     slop: 0.01,
-    collisionFilter: { category: 0x0004, mask: 0xFFFFFFFF },
+    collisionFilter: { category: 0x0004, mask: 0xFFFFFFFF, group: 0 },
   });
   Body.setInertia(ball, Infinity); // Keep the football's artwork upright while it slides.
   Composite.add(engine.world, ball);
