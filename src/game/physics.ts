@@ -71,6 +71,7 @@ function makePlayer(x: number, y: number, team: Team, index: number): PlayerDisc
     frictionAir: PHYSICS.playerAirDrag,
     slop: 0.015,
   });
+  Body.setInertia(body, Infinity); // These are sliding pucks, not rolling wheels.
   return { body, team, index };
 }
 
@@ -100,6 +101,7 @@ export function createPoolWorld(): PoolWorld {
     frictionAir: PHYSICS.ballAirDrag,
     slop: 0.01,
   });
+  Body.setInertia(ball, Infinity); // Keep the football's artwork upright while it slides.
   Composite.add(engine.world, ball);
 
   return { engine, players, ball, quietFrames: 0 };
