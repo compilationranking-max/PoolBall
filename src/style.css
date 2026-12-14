@@ -510,3 +510,88 @@ button:focus-visible { outline: 4px solid #1d9dbb; outline-offset: 4px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .01ms !important; }
 }
+
+/* Match controls: rotate the portrait field or use native browser fullscreen. */
+.match-actions { display:flex; align-items:center; gap:8px; }
+.rotate-button { color:#fff; background:#20bad2; font-size:26px; transition:transform .18s ease, background .18s ease; }
+.rotate-button:hover { transform:rotate(25deg) translateY(-2px); }
+.rotate-button.is-active { background:#f3d85f; color:var(--ink); transform:rotate(90deg); }
+.fullscreen-button { color:var(--ink); background:#fff8e8; font-size:22px; }
+.match-layout-rotated {
+  width:100%;
+  max-width:1100px;
+  min-height:100svh;
+  justify-content:center;
+  gap:7px;
+  padding:8px 12px;
+}
+.match-layout-rotated .match-topbar { width:min(100%,900px); }
+.match-layout-rotated .pitch-frame {
+  width:min(92vw,103.34svh);
+  height:min(62svh,55.2vw);
+  aspect-ratio:5 / 3;
+  flex:0 0 auto;
+}
+.match-layout-rotated .pitch-inner { position:relative; width:100%; height:100%; overflow:hidden; }
+.match-layout-rotated .pitch-inner canvas {
+  position:absolute;
+  left:50%;
+  top:50%;
+  width:min(62svh,55.2vw);
+  height:min(92vw,103.34svh);
+  max-width:none;
+  transform:translate(-50%,-50%) rotate(90deg);
+  transform-origin:center center;
+}
+.match-layout-rotated .game-hint { width:min(100%,900px); }
+.match-layout-rotated:fullscreen {
+  width:100vw;
+  height:100svh;
+  max-width:none;
+  min-height:100svh;
+  padding:7px 12px;
+  gap:6px;
+  overflow:hidden;
+  background:
+    radial-gradient(circle at 12% 18%, rgba(255,255,255,.48) 0 2px, transparent 3px),
+    linear-gradient(145deg,#c9f1ed,#9edee8);
+}
+.match-layout-rotated:fullscreen .pitch-frame {
+  width:min(94vw,100svh);
+  height:min(60svh,56.4vw);
+}
+.match-layout-rotated:fullscreen .pitch-inner canvas {
+  width:min(60svh,56.4vw);
+  height:min(94vw,100svh);
+}
+.match-layout-rotated:fullscreen .match-topbar { width:min(100%,1000px); }
+.match-layout-rotated:fullscreen .score-card { min-height:56px; }
+.match-layout-rotated:fullscreen .game-hint { min-height:31px; }
+
+@media (max-height:760px) {
+  .match-layout-rotated { gap:5px; padding-top:5px; padding-bottom:5px; }
+  .match-layout-rotated .score-card { min-height:55px; }
+  .match-layout-rotated .turn-banner { min-height:29px; }
+  .match-layout-rotated .game-hint { min-height:29px; }
+  .match-layout-rotated .pitch-frame {
+    width:min(92vw,103.34svh);
+    height:min(59svh,55.2vw);
+  }
+  .match-layout-rotated .pitch-inner canvas {
+    width:min(59svh,55.2vw);
+    height:min(92vw,103.34svh);
+  }
+}
+@media (max-width:520px) {
+  .match-actions { gap:5px; }
+  .round-button { width:39px; height:39px; }
+  .match-layout-rotated { padding-left:7px; padding-right:7px; }
+  .match-layout-rotated .pitch-frame {
+    width:min(96vw,103.34svh);
+    height:min(56svh,57.6vw);
+  }
+  .match-layout-rotated .pitch-inner canvas {
+    width:min(56svh,57.6vw);
+    height:min(96vw,103.34svh);
+  }
+}
