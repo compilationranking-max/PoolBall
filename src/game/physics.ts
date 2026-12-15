@@ -16,10 +16,10 @@ export interface PoolWorld {
 }
 
 const BLUE_FORMATION = [
-  [180, 660], [300, 700], [420, 660], [230, 830], [370, 830],
+  [300, 160], [100, 300], [240, 300], [360, 300], [500, 300],
 ] as const;
 const RED_FORMATION = [
-  [180, 340], [300, 300], [420, 340], [230, 170], [370, 170],
+  [100, 700], [240, 700], [360, 700], [500, 700], [300, 850],
 ] as const;
 
 const GOAL_LEFT = WORLD.width / 2 - WORLD.goalWidth / 2;
@@ -37,20 +37,6 @@ function addWall(engine: Engine, x: number, y: number, width: number, height: nu
   return wall;
 }
 
-function addPlayerOnlyGoalLine(engine: Engine, x: number, y: number, width: number, height: number, label: string) {
-  const barrier = Bodies.rectangle(x, y, width, height, {
-    isStatic: true,
-    label,
-    restitution: PHYSICS.wallRestitution,
-    friction: PHYSICS.wallFriction,
-    collisionFilter: {
-      category: 0x0008,
-      mask: 0x0002, // Only player discs collide; the football can enter the goal.
-      group: 0,
-    },
-  });
-  Composite.add(engine.world, barrier);
-}
 
 function createBoundaries(engine: Engine) {
   const { left, right, top, bottom } = WORLD.field;
@@ -66,11 +52,6 @@ function createBoundaries(engine: Engine) {
   addWall(engine, GOAL_RIGHT + rightSegmentWidth / 2, top - 8, rightSegmentWidth, 16, 'top-wall-right');
   addWall(engine, left + leftSegmentWidth / 2, bottom + 8, leftSegmentWidth, 16, 'bottom-wall-left');
   addWall(engine, GOAL_RIGHT + rightSegmentWidth / 2, bottom + 8, rightSegmentWidth, 16, 'bottom-wall-right');
-
-  // Puck-only end-line barriers keep player tokens on the field while
-  // leaving the smaller football free to pass through either goal mouth.
-  addPlayerOnlyGoalLine(engine, WORLD.width / 2, top, WORLD.goalWidth, 12, 'top-goal-player-line');
-  addPlayerOnlyGoalLine(engine, WORLD.width / 2, bottom, WORLD.goalWidth, 12, 'bottom-goal-player-line');
 
   // Goal tunnels. Their side rails and back stop contain the ball after it
   // passes through the goal mouth; the goal is detected before the back stop.
@@ -259,16 +240,16 @@ export function getGoalScorer(world: PoolWorld): Team | null {
   const insideMouth = x > GOAL_LEFT + radius * 0.8 && x < GOAL_RIGHT - radius * 0.8;
   if (!insideMouth) return null;
 
-  // The team attacking the top goal is blue; the team attacking the bottom
-  // goal is red. Award only after the whole ball has crossed the end line.
-  if (y + radius < WORLD.field.top) return 'blue';
-  if (y - radius > WORLD.field.bottom) return 'red';
+  // Blue attacks the bottom goal; Red attacks the top goal.
+  // Award only after the whole ball has crossed the end line.
+  if (y + radius < WORLD.field.top) return 'red';
+  if (y - radius > WORLD.field.bottom) return 'blue';
   return null;
 }
 
 export function createBotShot(world: PoolWorld): BotShot {
   const ball = world.ball.position;
-  const target = { x: WORLD.width / 2, y: WORLD.field.bottom + WORLD.goalDepth };
+  const target = { x: WORLD.width / 2, y: WORLD.field.top - WORLD.goalDepth };
   const targetLength = Math.hypot(target.x - ball.x, target.y - ball.y) || 1;
   const goalX = (target.x - ball.x) / targetLength;
   const goalY = (target.y - ball.y) / targetLength;
