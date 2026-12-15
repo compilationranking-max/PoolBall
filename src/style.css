@@ -622,13 +622,14 @@ button {
   transform-origin:center;
   transition:
     transform .16s cubic-bezier(.2,.8,.2,1),
+    scale .16s cubic-bezier(.2,.8,.2,1),
     box-shadow .16s ease,
     filter .16s ease,
     background-color .16s ease,
     border-color .16s ease;
 }
-button:not(:disabled):hover { filter:brightness(1.045); }
-button:not(:disabled):active { filter:brightness(.96); }
+button:not(:disabled):hover { filter:brightness(1.045); scale:1.018; }
+button:not(:disabled):active { filter:brightness(.96); scale:.96; }
 button:disabled { cursor:not-allowed; opacity:.55; }
 
 .round-button:hover {
