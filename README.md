@@ -27,7 +27,7 @@ npm run build
 - Real pitch boundaries and goal tunnels; both the football and player pucks can enter the goal tunnels.
 - Bot match with Easy, Medium, and Hard shot-strength settings.
 - Random blue/red opening starter selector; after each goal, the scoring team is announced and the conceding team takes the next kickoff.
-- Pucks that enter a goal tunnel remain there for the rest of the turn, then are moved to random unoccupied positions on the pitch when the opponent's turn begins.
+- Pucks that enter a goal tunnel stay there for the rest of the current turn. At the next turn handoff, any goal-trapped pucks are moved to random unoccupied positions on the pitch.
 - After a goal, the football resets for kickoff while the player positions are preserved; only goal-trapped pucks are released.
 - First-to-three scoring, goal celebration, pause, restart, and game-over screens.
 - Cartoon arcade menu and gameplay interface with animated button hover/press feedback, score pop, turn banner, and modal transitions.
