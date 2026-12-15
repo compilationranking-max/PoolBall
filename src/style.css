@@ -736,3 +736,119 @@ button:disabled { cursor:not-allowed; opacity:.55; }
   .difficulty-option.selected { animation:none !important; }
   .play-button::after { display:none; }
 }
+
+
+/* Opening coin-toss / starter reveal */
+.kickoff-overlay {
+  position:fixed;
+  inset:0;
+  z-index:20;
+  display:grid;
+  place-items:center;
+  padding:22px;
+  background:rgba(17,37,31,.58);
+  backdrop-filter:blur(3px);
+  animation:fade-in .2s ease both;
+}
+.kickoff-card {
+  width:min(100%,350px);
+  padding:24px 22px 20px;
+  border:4px solid var(--ink);
+  border-radius:26px;
+  background:var(--cream);
+  box-shadow:0 9px 0 var(--ink),0 25px 60px rgba(0,0,0,.26);
+  text-align:center;
+  animation:kickoff-card-pop .48s cubic-bezier(.18,1.2,.32,1) both;
+}
+.kickoff-kicker {
+  display:inline-block;
+  padding:6px 10px;
+  border:2px solid var(--ink);
+  border-radius:999px;
+  color:var(--ink);
+  background:var(--sun);
+  font-size:9px;
+  font-weight:1000;
+  letter-spacing:1.8px;
+}
+.kickoff-card h2 {
+  margin:12px 0 17px;
+  color:var(--ink);
+  font-family:'Fredoka',sans-serif;
+  font-size:clamp(30px,8vw,40px);
+  line-height:1;
+}
+.kickoff-orbs {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:15px;
+  min-height:112px;
+}
+.kickoff-orb {
+  width:83px;
+  height:83px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:0;
+  border:4px solid var(--ink);
+  border-radius:50%;
+  color:#fff;
+  box-shadow:0 5px 0 var(--ink);
+  animation:chooser-orb-bounce .72s ease-in-out infinite alternate;
+}
+.kickoff-orb span { font-size:37px; line-height:1; }
+.kickoff-orb small { font-size:9px; font-weight:1000; letter-spacing:1px; }
+.kickoff-blue { background:linear-gradient(145deg,#7df1ff,#08a9c8); }
+.kickoff-red { background:linear-gradient(145deg,#ff9f98,#eb485d); animation-delay:-.36s; }
+.kickoff-vs {
+  width:37px;
+  height:37px;
+  display:grid;
+  place-items:center;
+  border:3px solid var(--ink);
+  border-radius:50%;
+  color:var(--ink);
+  background:var(--sun);
+  font-size:10px;
+  font-weight:1000;
+  box-shadow:0 3px 0 var(--ink);
+}
+.kickoff-orbs.revealed .kickoff-orb { animation:none; opacity:.48; transform:scale(.88); }
+.kickoff-orbs.revealed .kickoff-orb.chosen {
+  opacity:1;
+  transform:scale(1.13);
+  box-shadow:0 0 0 6px rgba(255,229,108,.7),0 6px 0 var(--ink);
+  animation:winner-orb-pop .56s cubic-bezier(.15,1.3,.35,1) both;
+}
+.kickoff-card p {
+  margin:16px 0 0;
+  color:#62806d;
+  font-size:10px;
+  font-weight:1000;
+  letter-spacing:1.5px;
+}
+.goal-toast {
+  width:max-content;
+  max-width:min(88vw,560px);
+  text-align:center;
+  line-height:1.05;
+  padding:15px 24px;
+  font-size:clamp(25px,6vw,43px);
+}
+
+@keyframes kickoff-card-pop {
+  from { opacity:0; transform:translateY(22px) scale(.86) rotate(-3deg); }
+  to { opacity:1; transform:translateY(0) scale(1) rotate(0); }
+}
+@keyframes chooser-orb-bounce {
+  from { transform:translateY(5px) rotate(-12deg) scale(.93); }
+  to { transform:translateY(-7px) rotate(12deg) scale(1.05); }
+}
+@keyframes winner-orb-pop {
+  0% { transform:scale(.85); }
+  65% { transform:scale(1.22); }
+  100% { transform:scale(1.13); }
+}
