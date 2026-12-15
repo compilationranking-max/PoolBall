@@ -147,7 +147,7 @@ function allDynamicBodies(world: PoolWorld): Body[] {
 
 export function stepPoolWorld(world: PoolWorld, deltaMs: number) {
   // Small physics substeps reduce tunnelling through thin rails at high speed.
-  const substeps = 3;
+  const substeps = PHYSICS.collisionSubsteps;
   const substepMs = deltaMs / substeps;
   for (let step = 0; step < substeps; step += 1) {
     Engine.update(world.engine, substepMs);
