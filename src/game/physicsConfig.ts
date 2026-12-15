@@ -17,12 +17,12 @@ export const PHYSICS = {
 
   playerRestitution: 0.70,
   ballRestitution: 0.76,
-  wallRestitution: 0.66,
+  wallRestitution: 0.88,
   playerFriction: 0.035,
-  ballFriction: 0.018,
-  wallFriction: 0.08,
+  ballFriction: 0.006,
+  wallFriction: 0.003,
   playerAirDrag: 0.014,
-  ballAirDrag: 0.012,
+  ballAirDrag: 0.009,
 
   minimumDrag: 8,
   maximumDrag: 165,
@@ -33,4 +33,5 @@ export const PHYSICS = {
   settleSpeed: 0.13,
   settleFrames: 18,
   fixedStepMs: 1000 / 60,
+  collisionSubsteps: 3,
 } as const;
