@@ -104,12 +104,15 @@ function drawPitch(ctx: CanvasRenderingContext2D) {
   ctx.fill();
 }
 
-function drawPlayer(ctx: CanvasRenderingContext2D, x: number, y: number, team: Team, radius: number) {
+function drawPlayer(ctx: CanvasRenderingContext2D, x: number, y: number, team: Team, radius: number, rotation: number, impactPulse: number) {
   const main = team === 'blue' ? '#20c8e2' : '#ff626b';
   const light = team === 'blue' ? '#8af2ff' : '#ffb0a6';
   const dark = team === 'blue' ? '#087f9b' : '#a72e45';
   ctx.save();
   ctx.translate(x, y);
+  ctx.rotate(rotation);
+  const impactScale = 1 + impactPulse * 0.11;
+  ctx.scale(impactScale, impactScale);
   ctx.beginPath();
   ctx.ellipse(1, 5, radius + 2, radius * 0.88, 0, 0, Math.PI * 2);
   ctx.fillStyle = 'rgba(22, 42, 31, 0.27)';
@@ -145,9 +148,12 @@ function drawPlayer(ctx: CanvasRenderingContext2D, x: number, y: number, team: T
   ctx.restore();
 }
 
-function drawBall(ctx: CanvasRenderingContext2D, x: number, y: number, radius: number) {
+function drawBall(ctx: CanvasRenderingContext2D, x: number, y: number, radius: number, rotation: number, impactPulse: number) {
   ctx.save();
   ctx.translate(x, y);
+  ctx.rotate(rotation);
+  const impactScale = 1 + impactPulse * 0.16;
+  ctx.scale(impactScale, impactScale);
   ctx.beginPath();
   ctx.ellipse(1, 3, radius + 1.8, radius * 0.9, 0, 0, Math.PI * 2);
   ctx.fillStyle = 'rgba(22,42,31,0.28)';
@@ -299,6 +305,7 @@ export default function App() {
   const [winner, setWinner] = useState<Team | null>(null);
   const [power, setPower] = useState(0);
   const [goalMessage, setGoalMessage] = useState('');
+  const [scoreAnimation, setScoreAnimation] = useState(0);
   const [paused, setPaused] = useState(false);
   const [difficulty, setDifficulty] = useState<'easy' | 'normal' | 'hard'>('normal');
   const [rotated, setRotated] = useState(false);
@@ -381,10 +388,10 @@ export default function App() {
           context.stroke();
         }
         const playerPosition = interpolateBody(player.body);
-        drawPlayer(context, playerPosition.x, playerPosition.y, player.team, PHYSICS.playerRadius);
+        drawPlayer(context, playerPosition.x, playerPosition.y, player.team, PHYSICS.playerRadius, player.visualAngle, player.impactPulse);
       }
       const ballPosition = interpolateBody(world.ball);
-      drawBall(context, ballPosition.x, ballPosition.y, PHYSICS.ballRadius);
+      drawBall(context, ballPosition.x, ballPosition.y, PHYSICS.ballRadius, world.ballVisualAngle, world.ballImpactPulse);
       if (dragRef.current) drawAim(context, world, dragRef.current);
     };
 
@@ -404,6 +411,7 @@ export default function App() {
             const nextScore = { ...scoreRef.current, [scorer]: scoreRef.current[scorer] + 1 };
             scoreRef.current = nextScore;
             setScore(nextScore);
+            setScoreAnimation((key) => key + 1);
             dragRef.current = null;
             setPower(0);
 
@@ -647,7 +655,7 @@ export default function App() {
             </div>
           </header>
 
-          <div className="score-card">
+          <div className="score-card" key={scoreAnimation}>
             <div className="score-team blue-team">
               <span className="team-badge">★</span>
               <span className="team-name">YOU</span>
