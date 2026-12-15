@@ -19,7 +19,7 @@ npm run build
 
 - Matter.js disc-and-ball simulation with configurable mass, friction, restitution, and drag.
 - Fixed-step physics updates with interpolated canvas rendering.
-- Visual football and puck spin that scales with each body's velocity; visual-only contact squash/pulse on collisions.
+- Visual football and puck spin that scales with each body's velocity and is interpolated between physics ticks; visual-only contact squash/pulse on collisions.
 - Player and ball spin are rendered separately from Matter.js angular velocity, so the cosmetic animation does not change collision or sliding behaviour.
 - Drag-back-and-release shooting with a bold directional arrow and power readout.
 - Cartoon player pucks, detailed spinning football, and impact feedback.
