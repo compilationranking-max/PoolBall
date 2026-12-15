@@ -5,7 +5,8 @@ import {
   getGoalScorer,
   isPoolWorldSettled,
   launchPlayerInDirection,
-  resetPoolWorld,
+  releaseGoalPucks,
+  resetBallForKickoff,
   shootPlayer,
   stepPoolWorld,
   type PoolWorld,
@@ -460,11 +461,13 @@ export default function App() {
             }
           } else if (isPoolWorldSettled(world)) {
             if (turnRef.current === 'blue') {
+              releaseGoalPucks(world);
               turnRef.current = 'red';
               setTurn('red');
               botDelayRef.current = 28;
               changePhase('bot-thinking');
             } else {
+              releaseGoalPucks(world);
               turnRef.current = 'blue';
               setTurn('blue');
               changePhase('aim');
@@ -482,7 +485,8 @@ export default function App() {
         } else if (currentPhase === 'goal') {
           goalWaitRef.current -= 1;
           if (goalWaitRef.current <= 0) {
-            resetPoolWorld(world);
+            resetBallForKickoff(world);
+            releaseGoalPucks(world);
             setGoalMessage('');
             const starter = nextStarterRef.current;
             turnRef.current = starter;
