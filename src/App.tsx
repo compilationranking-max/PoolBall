@@ -14,7 +14,7 @@ import {
 import { PHYSICS, WORLD } from './game/physicsConfig';
 
 type Screen = 'menu' | 'game' | 'over';
-type GamePhase = 'aim' | 'moving' | 'bot-thinking' | 'goal' | 'finished';
+type GamePhase = 'chooser' | 'aim' | 'moving' | 'bot-thinking' | 'goal' | 'finished';
 type DragState = { playerIndex: number; startX: number; startY: number; currentX: number; currentY: number };
 
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
@@ -297,6 +297,9 @@ export default function App() {
   const scoreRef = useRef({ blue: 0, red: 0 });
   const botDelayRef = useRef(0);
   const goalWaitRef = useRef(0);
+  const kickoffFramesRef = useRef(0);
+  const kickoffRevealRef = useRef(false);
+  const nextStarterRef = useRef<Team>('blue');
 
   const [screen, setScreen] = useState<Screen>('menu');
   const [turn, setTurn] = useState<Team>('blue');
@@ -305,6 +308,7 @@ export default function App() {
   const [winner, setWinner] = useState<Team | null>(null);
   const [power, setPower] = useState(0);
   const [goalMessage, setGoalMessage] = useState('');
+  const [kickoffRevealed, setKickoffRevealed] = useState(false);
   const [scoreAnimation, setScoreAnimation] = useState(0);
   const [paused, setPaused] = useState(false);
   const [difficulty, setDifficulty] = useState<'easy' | 'normal' | 'hard'>('normal');
@@ -339,13 +343,21 @@ export default function App() {
     if (animationRef.current) cancelAnimationFrame(animationRef.current);
     worldRef.current = createPoolWorld();
     dragRef.current = null;
-    turnRef.current = 'blue';
+
+    // Random pre-match starter selector, matching the reference game's reveal.
+    const starter: Team = Math.random() < 0.5 ? 'blue' : 'red';
+    turnRef.current = starter;
+    nextStarterRef.current = starter;
     scoreRef.current = { blue: 0, red: 0 };
     botDelayRef.current = 0;
     goalWaitRef.current = 0;
-    phaseRef.current = 'aim';
-    setTurn('blue');
-    setPhase('aim');
+    kickoffFramesRef.current = 156;
+    kickoffRevealRef.current = false;
+    phaseRef.current = 'chooser';
+
+    setTurn(starter);
+    setPhase('chooser');
+    setKickoffRevealed(false);
     setScore({ blue: 0, red: 0 });
     setWinner(null);
     setPower(0);
@@ -405,7 +417,21 @@ export default function App() {
       while (accumulator >= PHYSICS.fixedStepMs && steps < 8) {
         const currentPhase = phaseRef.current;
 
-        if (currentPhase === 'moving') {
+        if (currentPhase === 'chooser') {
+          kickoffFramesRef.current -= 1;
+          if (kickoffFramesRef.current <= 48 && !kickoffRevealRef.current) {
+            kickoffRevealRef.current = true;
+            setKickoffRevealed(true);
+          }
+          if (kickoffFramesRef.current <= 0) {
+            if (turnRef.current === 'blue') {
+              changePhase('aim');
+            } else {
+              botDelayRef.current = 26;
+              changePhase('bot-thinking');
+            }
+          }
+        } else if (currentPhase === 'moving') {
           stepPoolWorld(world, PHYSICS.fixedStepMs);
           const scorer = getGoalScorer(world);
 
@@ -418,12 +444,18 @@ export default function App() {
             setPower(0);
 
             if (nextScore[scorer] >= 3) {
+              setGoalMessage((scorer === 'blue' ? 'BLUE' : 'RED') + ' SCORES!');
               setWinner(scorer);
               changePhase('finished');
               setScreen('over');
             } else {
-              setGoalMessage('GOAL!');
-              goalWaitRef.current = 48;
+              const nextStarter: Team = scorer === 'blue' ? 'red' : 'blue';
+              nextStarterRef.current = nextStarter;
+              setGoalMessage(
+                (scorer === 'blue' ? 'BLUE' : 'RED') + ' SCORES! ' +
+                (nextStarter === 'blue' ? 'BLUE' : 'RED') + ' STARTS NEXT!'
+              );
+              goalWaitRef.current = 92;
               changePhase('goal');
             }
           } else if (isPoolWorldSettled(world)) {
@@ -452,9 +484,15 @@ export default function App() {
           if (goalWaitRef.current <= 0) {
             resetPoolWorld(world);
             setGoalMessage('');
-            turnRef.current = 'blue';
-            setTurn('blue');
-            changePhase('aim');
+            const starter = nextStarterRef.current;
+            turnRef.current = starter;
+            setTurn(starter);
+            if (starter === 'blue') {
+              changePhase('aim');
+            } else {
+              botDelayRef.current = 26;
+              changePhase('bot-thinking');
+            }
           }
         }
 
@@ -547,15 +585,17 @@ export default function App() {
     setScreen('menu');
   };
 
-  const phaseLabel = phase === 'aim'
-    ? 'YOUR TURN · DRAG BACK TO SHOOT'
-    : phase === 'moving'
+  const phaseLabel = phase === 'chooser'
+    ? 'THE STARTER IS BEING CHOSEN'
+    : phase === 'aim'
+      ? 'YOUR TURN · DRAG BACK TO SHOOT'
+      : phase === 'moving'
       ? (turn === 'blue' ? 'YOUR SHOT' : 'BOT SHOT')
-      : phase === 'bot-thinking'
-        ? 'OPPONENT IS AIMING'
-        : phase === 'goal'
-          ? 'GOAL!'
-          : 'FULL TIME';
+        : phase === 'bot-thinking'
+          ? 'OPPONENT IS AIMING'
+          : phase === 'goal'
+            ? 'GOAL!'
+            : 'FULL TIME';
 
   return (
     <main className="app-shell">
@@ -699,6 +739,25 @@ export default function App() {
 
           {goalMessage && phase === 'goal' && <div className="goal-toast">{goalMessage} 🎉</div>}
         </section>
+      )}
+
+      {phase === 'chooser' && (
+        <div className="kickoff-overlay">
+          <div className="kickoff-card">
+            <span className="kickoff-kicker">NEW MATCH</span>
+            <h2>{kickoffRevealed ? (turn === 'blue' ? 'BLUE STARTS!' : 'RED STARTS!') : 'WHO STARTS?'}</h2>
+            <div className={'kickoff-orbs ' + (kickoffRevealed ? 'revealed' : '')}>
+              <div className={'kickoff-orb kickoff-blue ' + (kickoffRevealed && turn === 'blue' ? 'chosen' : '')}>
+                <span>★</span><small>BLUE</small>
+              </div>
+              <div className="kickoff-vs">VS</div>
+              <div className={'kickoff-orb kickoff-red ' + (kickoffRevealed && turn === 'red' ? 'chosen' : '')}>
+                <span>★</span><small>RED</small>
+              </div>
+            </div>
+            <p>{kickoffRevealed ? 'FIRST SHOT WINS THE MOMENTUM!' : 'RANDOM STARTER SELECTOR'}</p>
+          </div>
+        </div>
       )}
 
       {paused && (
