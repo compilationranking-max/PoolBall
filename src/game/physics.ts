@@ -2,7 +2,7 @@ import { Bodies, Body, Composite, Engine, Events } from 'matter-js';
 import { PHYSICS, WORLD } from './physicsConfig';
 
 export type Team = 'blue' | 'red';
-export type PlayerDisc = { body: Body; team: Team; index: number; visualAngle: number; previousVisualAngle: number; impactPulse: number };
+export type PlayerDisc = { body: Body; team: Team; index: number; visualAngle: number; previousVisualAngle: number; impactPulse: number; goalParked: boolean };
 export type BotShot = { player: PlayerDisc; dx: number; dy: number; speed: number };
 
 export interface PoolWorld {
@@ -79,7 +79,7 @@ function makePlayer(x: number, y: number, team: Team, index: number): PlayerDisc
     collisionFilter: { category: 0x0002, mask: 0xFFFFFFFF, group: 0 },
   });
   Body.setInertia(body, Infinity); // These are sliding pucks, not rolling wheels.
-  return { body, team, index, visualAngle: 0, previousVisualAngle: 0, impactPulse: 0 };
+  return { body, team, index, visualAngle: 0, previousVisualAngle: 0, impactPulse: 0, goalParked: false };
 }
 
 export function createPoolWorld(): PoolWorld {
@@ -151,6 +151,26 @@ export function stepPoolWorld(world: PoolWorld, deltaMs: number) {
   const substepMs = deltaMs / substeps;
   for (let step = 0; step < substeps; step += 1) {
     Engine.update(world.engine, substepMs);
+
+    // Once a puck fully crosses into the net tunnel, park it until the next
+    // opponent turn. A sensor keeps it visible without trapping the football.
+    for (const player of world.players) {
+      if (player.goalParked) continue;
+      const { x, y } = player.body.position;
+      const inGoalMouth = x > GOAL_LEFT + PHYSICS.playerRadius * 0.55
+        && x < GOAL_RIGHT - PHYSICS.playerRadius * 0.55;
+      const inNetTunnel = inGoalMouth
+        && (y < WORLD.field.top - PHYSICS.playerRadius * 0.2
+          || y > WORLD.field.bottom + PHYSICS.playerRadius * 0.2);
+      if (inNetTunnel) {
+        Body.setVelocity(player.body, { x: 0, y: 0 });
+        Body.setAngularVelocity(player.body, 0);
+        Body.setStatic(player.body, true);
+        player.body.isSensor = true;
+        player.goalParked = true;
+        player.impactPulse = 1;
+      }
+    }
   }
 
   // A safety cap prevents tunnelling and extreme collision energy after
@@ -220,11 +240,7 @@ export function releaseGoalPucks(world: PoolWorld, random: () => number = Math.r
   let released = 0;
 
   for (const player of world.players) {
-    const { x, y } = player.body.position;
-    const insideGoalMouth = x > GOAL_LEFT + radius * 0.55 && x < GOAL_RIGHT - radius * 0.55;
-    const insideGoalTunnel = insideGoalMouth
-      && (y < top - radius * 0.2 || y > bottom + radius * 0.2);
-    if (!insideGoalTunnel) continue;
+    if (!player.goalParked) continue;
 
     let destination: { x: number; y: number } | null = null;
 
@@ -270,6 +286,8 @@ export function releaseGoalPucks(world: PoolWorld, random: () => number = Math.r
 
     if (!destination) continue;
 
+    Body.setStatic(player.body, false);
+    player.body.isSensor = false;
     Body.setPosition(player.body, destination);
     Body.setVelocity(player.body, { x: 0, y: 0 });
     Body.setAngle(player.body, 0);
@@ -277,6 +295,7 @@ export function releaseGoalPucks(world: PoolWorld, random: () => number = Math.r
     player.visualAngle = 0;
     player.previousVisualAngle = 0;
     player.impactPulse = 0;
+    player.goalParked = false;
     released += 1;
   }
 
@@ -288,6 +307,9 @@ export function resetPoolWorld(world: PoolWorld) {
   world.players.forEach((player) => {
     const formation = player.team === 'blue' ? BLUE_FORMATION : RED_FORMATION;
     const [x, y] = formation[player.index];
+    Body.setStatic(player.body, false);
+    player.body.isSensor = false;
+    player.goalParked = false;
     Body.setPosition(player.body, { x, y });
     Body.setAngle(player.body, 0);
     Body.setVelocity(player.body, { x: 0, y: 0 });
