@@ -31,7 +31,9 @@ function addWall(engine: Engine, x: number, y: number, width: number, height: nu
     label,
     restitution: PHYSICS.wallRestitution,
     friction: PHYSICS.wallFriction,
-    frictionStatic: 0.55,
+    frictionStatic: 0.035,
+    slop: 0.025,
+    chamfer: { radius: Math.max(1, Math.min(4, width * 0.2, height * 0.2)) },
   });
   Composite.add(engine.world, wall);
   return wall;
@@ -144,7 +146,12 @@ function allDynamicBodies(world: PoolWorld): Body[] {
 }
 
 export function stepPoolWorld(world: PoolWorld, deltaMs: number) {
-  Engine.update(world.engine, deltaMs);
+  // Small physics substeps reduce tunnelling through thin rails at high speed.
+  const substeps = 3;
+  const substepMs = deltaMs / substeps;
+  for (let step = 0; step < substeps; step += 1) {
+    Engine.update(world.engine, substepMs);
+  }
 
   // A safety cap prevents tunnelling and extreme collision energy after
   // unusually strong hits, while leaving ordinary shots untouched.
@@ -189,6 +196,92 @@ export function isPoolWorldSettled(world: PoolWorld): boolean {
     Body.setAngularVelocity(body, 0);
   }
   return true;
+}
+
+export function resetBallForKickoff(world: PoolWorld) {
+  // Preserve the spread of every puck after a goal; only the football returns
+  // to the centre for the conceding team's kickoff.
+  Body.setPosition(world.ball, { x: WORLD.width / 2, y: WORLD.height / 2 });
+  Body.setVelocity(world.ball, { x: 0, y: 0 });
+  Body.setAngularVelocity(world.ball, 0);
+  world.ballVisualAngle = 0;
+  world.previousBallVisualAngle = 0;
+  world.ballImpactPulse = 0;
+  world.quietFrames = 0;
+}
+
+export function releaseGoalPucks(world: PoolWorld, random: () => number = Math.random): number {
+  const { left, right, top, bottom } = WORLD.field;
+  const radius = PHYSICS.playerRadius;
+  const minX = left + radius + 8;
+  const maxX = right - radius - 8;
+  const minY = top + radius + 8;
+  const maxY = bottom - radius - 8;
+  let released = 0;
+
+  for (const player of world.players) {
+    const { x, y } = player.body.position;
+    const insideGoalMouth = x > GOAL_LEFT + radius * 0.55 && x < GOAL_RIGHT - radius * 0.55;
+    const insideGoalTunnel = insideGoalMouth
+      && (y < top - radius * 0.2 || y > bottom + radius * 0.2);
+    if (!insideGoalTunnel) continue;
+
+    let destination: { x: number; y: number } | null = null;
+
+    // Pick a genuinely random pitch position, but reject occupied locations.
+    for (let attempt = 0; attempt < 100; attempt += 1) {
+      const candidate = {
+        x: minX + random() * (maxX - minX),
+        y: minY + random() * (maxY - minY),
+      };
+      const overlapsPlayer = world.players.some((other) => {
+        if (other === player) return false;
+        return Math.hypot(
+          other.body.position.x - candidate.x,
+          other.body.position.y - candidate.y,
+        ) < radius * 2 + 10;
+      });
+      const overlapsBall = Math.hypot(
+        world.ball.position.x - candidate.x,
+        world.ball.position.y - candidate.y,
+      ) < radius + PHYSICS.ballRadius + 10;
+
+      if (!overlapsPlayer && !overlapsBall) {
+        destination = candidate;
+        break;
+      }
+    }
+
+    // Deterministic fallback if random attempts repeatedly hit occupied areas.
+    if (!destination) {
+      for (let row = 0; row < 10 && !destination; row += 1) {
+        for (let col = 0; col < 6 && !destination; col += 1) {
+          const candidate = {
+            x: minX + (maxX - minX) * ((col + 0.5) / 6),
+            y: minY + (maxY - minY) * ((row + 0.5) / 10),
+          };
+          const occupied = world.players.some((other) => other !== player
+            && Math.hypot(other.body.position.x - candidate.x, other.body.position.y - candidate.y) < radius * 2 + 10)
+            || Math.hypot(world.ball.position.x - candidate.x, world.ball.position.y - candidate.y) < radius + PHYSICS.ballRadius + 10;
+          if (!occupied) destination = candidate;
+        }
+      }
+    }
+
+    if (!destination) continue;
+
+    Body.setPosition(player.body, destination);
+    Body.setVelocity(player.body, { x: 0, y: 0 });
+    Body.setAngle(player.body, 0);
+    Body.setAngularVelocity(player.body, 0);
+    player.visualAngle = 0;
+    player.previousVisualAngle = 0;
+    player.impactPulse = 0;
+    released += 1;
+  }
+
+  if (released > 0) world.quietFrames = 0;
+  return released;
 }
 
 export function resetPoolWorld(world: PoolWorld) {
