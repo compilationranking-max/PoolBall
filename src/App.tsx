@@ -388,10 +388,12 @@ export default function App() {
           context.stroke();
         }
         const playerPosition = interpolateBody(player.body);
-        drawPlayer(context, playerPosition.x, playerPosition.y, player.team, PHYSICS.playerRadius, player.visualAngle, player.impactPulse);
+        const playerSpin = player.previousVisualAngle + (player.visualAngle - player.previousVisualAngle) * interpolation;
+        drawPlayer(context, playerPosition.x, playerPosition.y, player.team, PHYSICS.playerRadius, playerSpin, player.impactPulse);
       }
       const ballPosition = interpolateBody(world.ball);
-      drawBall(context, ballPosition.x, ballPosition.y, PHYSICS.ballRadius, world.ballVisualAngle, world.ballImpactPulse);
+      const ballSpin = world.previousBallVisualAngle + (world.ballVisualAngle - world.previousBallVisualAngle) * interpolation;
+      drawBall(context, ballPosition.x, ballPosition.y, PHYSICS.ballRadius, ballSpin, world.ballImpactPulse);
       if (dragRef.current) drawAim(context, world, dragRef.current);
     };
 
