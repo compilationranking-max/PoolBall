@@ -1,14 +1,16 @@
-import { Bodies, Body, Composite, Engine } from 'matter-js';
+import { Bodies, Body, Composite, Engine, Events } from 'matter-js';
 import { PHYSICS, WORLD } from './physicsConfig';
 
 export type Team = 'blue' | 'red';
-export type PlayerDisc = { body: Body; team: Team; index: number };
+export type PlayerDisc = { body: Body; team: Team; index: number; visualAngle: number; impactPulse: number };
 export type BotShot = { player: PlayerDisc; dx: number; dy: number; speed: number };
 
 export interface PoolWorld {
   engine: Engine;
   players: PlayerDisc[];
   ball: Body;
+  ballVisualAngle: number;
+  ballImpactPulse: number;
   quietFrames: number;
 }
 
@@ -93,7 +95,7 @@ function makePlayer(x: number, y: number, team: Team, index: number): PlayerDisc
     collisionFilter: { category: 0x0002, mask: 0xFFFFFFFF, group: 0 },
   });
   Body.setInertia(body, Infinity); // These are sliding pucks, not rolling wheels.
-  return { body, team, index };
+  return { body, team, index, visualAngle: 0, impactPulse: 0 };
 }
 
 export function createPoolWorld(): PoolWorld {
@@ -126,7 +128,32 @@ export function createPoolWorld(): PoolWorld {
   Body.setInertia(ball, Infinity); // Keep the football's artwork upright while it slides.
   Composite.add(engine.world, ball);
 
-  return { engine, players, ball, quietFrames: 0 };
+  const world: PoolWorld = {
+    engine,
+    players,
+    ball,
+    ballVisualAngle: 0,
+    ballImpactPulse: 0,
+    quietFrames: 0,
+  };
+
+  // Contact flashes are visual-only: the Matter.js impulse remains untouched.
+  Events.on(engine, 'collisionStart', (event) => {
+    for (const pair of event.pairs) {
+      const a = pair.bodyA;
+      const b = pair.bodyB;
+      const depth = pair.collision.depth;
+      const pulse = Math.min(1, 0.28 + depth / 18);
+      if (a === ball || b === ball) world.ballImpactPulse = Math.max(world.ballImpactPulse, pulse);
+      for (const player of players) {
+        if (player.body === a || player.body === b) {
+          player.impactPulse = Math.max(player.impactPulse, pulse);
+        }
+      }
+    }
+  });
+
+  return world;
 }
 
 function allDynamicBodies(world: PoolWorld): Body[] {
@@ -145,6 +172,21 @@ export function stepPoolWorld(world: PoolWorld, deltaMs: number) {
       Body.setVelocity(body, { x: body.velocity.x * scale, y: body.velocity.y * scale });
     }
   }
+
+  // Cosmetic spin follows translational speed. It is deliberately separate
+  // from Matter.js angular velocity so puck collisions and sliding stay exact.
+  const frameScale = deltaMs / (1000 / 60);
+  for (const player of world.players) {
+    const speed = Math.hypot(player.body.velocity.x, player.body.velocity.y);
+    const spinPerFrame = Math.min(0.58, speed * 0.036);
+    player.visualAngle = (player.visualAngle + spinPerFrame * frameScale) % (Math.PI * 2);
+    player.impactPulse *= Math.pow(0.78, frameScale);
+  }
+
+  const ballSpeed = Math.hypot(world.ball.velocity.x, world.ball.velocity.y);
+  const ballSpinPerFrame = Math.min(0.82, ballSpeed * 0.052);
+  world.ballVisualAngle = (world.ballVisualAngle + ballSpinPerFrame * frameScale) % (Math.PI * 2);
+  world.ballImpactPulse *= Math.pow(0.76, frameScale);
 }
 
 export function isPoolWorldSettled(world: PoolWorld): boolean {
@@ -177,6 +219,9 @@ export function resetPoolWorld(world: PoolWorld) {
   Body.setPosition(world.ball, { x: WORLD.width / 2, y: WORLD.height / 2 });
   Body.setVelocity(world.ball, { x: 0, y: 0 });
   Body.setAngularVelocity(world.ball, 0);
+  world.players.forEach((player) => { player.visualAngle = 0; player.impactPulse = 0; });
+  world.ballVisualAngle = 0;
+  world.ballImpactPulse = 0;
   world.quietFrames = 0;
 }
 
