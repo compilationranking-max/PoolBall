@@ -2,7 +2,7 @@ import { Bodies, Body, Composite, Engine, Events } from 'matter-js';
 import { PHYSICS, WORLD } from './physicsConfig';
 
 export type Team = 'blue' | 'red';
-export type PlayerDisc = { body: Body; team: Team; index: number; visualAngle: number; impactPulse: number };
+export type PlayerDisc = { body: Body; team: Team; index: number; visualAngle: number; previousVisualAngle: number; impactPulse: number };
 export type BotShot = { player: PlayerDisc; dx: number; dy: number; speed: number };
 
 export interface PoolWorld {
@@ -10,6 +10,7 @@ export interface PoolWorld {
   players: PlayerDisc[];
   ball: Body;
   ballVisualAngle: number;
+  previousBallVisualAngle: number;
   ballImpactPulse: number;
   quietFrames: number;
 }
@@ -95,7 +96,7 @@ function makePlayer(x: number, y: number, team: Team, index: number): PlayerDisc
     collisionFilter: { category: 0x0002, mask: 0xFFFFFFFF, group: 0 },
   });
   Body.setInertia(body, Infinity); // These are sliding pucks, not rolling wheels.
-  return { body, team, index, visualAngle: 0, impactPulse: 0 };
+  return { body, team, index, visualAngle: 0, previousVisualAngle: 0, impactPulse: 0 };
 }
 
 export function createPoolWorld(): PoolWorld {
@@ -133,6 +134,7 @@ export function createPoolWorld(): PoolWorld {
     players,
     ball,
     ballVisualAngle: 0,
+    previousBallVisualAngle: 0,
     ballImpactPulse: 0,
     quietFrames: 0,
   };
@@ -179,13 +181,15 @@ export function stepPoolWorld(world: PoolWorld, deltaMs: number) {
   for (const player of world.players) {
     const speed = Math.hypot(player.body.velocity.x, player.body.velocity.y);
     const spinPerFrame = Math.min(0.58, speed * 0.036);
-    player.visualAngle = (player.visualAngle + spinPerFrame * frameScale) % (Math.PI * 2);
+    player.previousVisualAngle = player.visualAngle;
+    player.visualAngle += spinPerFrame * frameScale;
     player.impactPulse *= Math.pow(0.78, frameScale);
   }
 
   const ballSpeed = Math.hypot(world.ball.velocity.x, world.ball.velocity.y);
   const ballSpinPerFrame = Math.min(0.82, ballSpeed * 0.052);
-  world.ballVisualAngle = (world.ballVisualAngle + ballSpinPerFrame * frameScale) % (Math.PI * 2);
+  world.previousBallVisualAngle = world.ballVisualAngle;
+  world.ballVisualAngle += ballSpinPerFrame * frameScale;
   world.ballImpactPulse *= Math.pow(0.76, frameScale);
 }
 
@@ -219,8 +223,9 @@ export function resetPoolWorld(world: PoolWorld) {
   Body.setPosition(world.ball, { x: WORLD.width / 2, y: WORLD.height / 2 });
   Body.setVelocity(world.ball, { x: 0, y: 0 });
   Body.setAngularVelocity(world.ball, 0);
-  world.players.forEach((player) => { player.visualAngle = 0; player.impactPulse = 0; });
+  world.players.forEach((player) => { player.visualAngle = 0; player.previousVisualAngle = 0; player.impactPulse = 0; });
   world.ballVisualAngle = 0;
+  world.previousBallVisualAngle = 0;
   world.ballImpactPulse = 0;
   world.quietFrames = 0;
 }
