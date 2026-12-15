@@ -614,3 +614,124 @@ button:focus-visible { outline: 4px solid #1d9dbb; outline-offset: 4px; }
 .rotate-glyph { font-size:24px; line-height:1; }
 .rotate-word { font-size:8px; font-weight:1000; letter-spacing:.7px; }
 @media (max-width:520px) { .rotate-button { width:39px; min-width:39px; padding:0; } .rotate-word { display:none; } }
+
+
+/* Velocity-driven disc and football spin is rendered on the canvas.
+   These CSS details add polish to the controls and HUD around that motion. */
+button {
+  transform-origin:center;
+  transition:
+    transform .16s cubic-bezier(.2,.8,.2,1),
+    box-shadow .16s ease,
+    filter .16s ease,
+    background-color .16s ease,
+    border-color .16s ease;
+}
+button:not(:disabled):hover { filter:brightness(1.045); }
+button:not(:disabled):active { filter:brightness(.96); }
+button:disabled { cursor:not-allowed; opacity:.55; }
+
+.round-button:hover {
+  transform:translateY(-3px) rotate(-3deg);
+  box-shadow:0 7px 0 var(--ink);
+}
+.round-button:active {
+  transform:translateY(3px) scale(.96);
+  box-shadow:0 1px 0 var(--ink);
+}
+.pause-button:hover { transform:translateY(-3px) rotate(4deg); }
+.rotate-button:hover { transform:translateY(-2px) rotate(12deg); }
+.rotate-button.is-active:hover { transform:translateY(-2px) rotate(102deg); }
+.fullscreen-button:hover { transform:translateY(-3px) scale(1.06); }
+
+.play-button { overflow:hidden; isolation:isolate; }
+.play-button::after {
+  content:'';
+  position:absolute;
+  z-index:-1;
+  top:-55%;
+  left:-35%;
+  width:24%;
+  height:210%;
+  background:rgba(255,255,255,.25);
+  transform:rotate(22deg) translateX(-220%);
+  transition:transform .55s cubic-bezier(.2,.8,.2,1);
+}
+.play-button:hover::after { transform:rotate(22deg) translateX(650%); }
+.play-button:focus-visible { outline:4px solid #20bad2; outline-offset:4px; }
+
+.difficulty-option:active { transform:translateY(1px) scale(.97); }
+.difficulty-option.selected { animation:choice-bounce .34s cubic-bezier(.2,.8,.2,1); }
+.online-teaser { transition:transform .2s ease, background .2s ease; }
+.online-teaser:hover { transform:translateY(-2px); background:#fff8e8; }
+
+.score-card { animation:scoreboard-pop .42s cubic-bezier(.16,1.1,.3,1) both; }
+.score-team strong { display:inline-block; }
+.turn-banner { transition:background-color .22s ease, transform .22s ease; }
+.turn-banner.turn-blue { animation:banner-slide-in .3s ease both; }
+.turn-banner.turn-red { animation:banner-slide-in .3s ease both; }
+.game-hint { transition:transform .18s ease, box-shadow .18s ease; }
+.game-hint:active { transform:translateY(2px); box-shadow:0 1px 0 var(--ink); }
+
+.goal-toast {
+  animation:goal-pop .55s cubic-bezier(.15,1.3,.35,1) both, goal-wiggle 1.4s .55s ease-in-out infinite;
+}
+.goal-toast::before, .goal-toast::after {
+  position:absolute;
+  color:#fff8e8;
+  font-family:'Fredoka',sans-serif;
+  font-size:22px;
+  text-shadow:2px 2px 0 var(--ink);
+  pointer-events:none;
+}
+.goal-toast::before { content:'✦  ★'; top:-22px; left:-15px; transform:rotate(-13deg); }
+.goal-toast::after { content:'★  ✦'; right:-17px; bottom:-23px; transform:rotate(12deg); }
+
+.game-modal { transform-origin:center; }
+.modal-sticker { animation:sticker-wobble 2.8s .3s ease-in-out infinite; }
+.trophy-sticker { animation:trophy-hop 1.1s .25s cubic-bezier(.2,.8,.3,1) infinite; }
+.modal-secondary:hover { transform:translateY(-2px); box-shadow:0 6px 0 var(--ink); }
+.modal-secondary:active { transform:translateY(3px); box-shadow:0 1px 0 var(--ink); }
+.modal-link:hover { color:#185f40; transform:translateY(-1px); }
+.modal-link:active { transform:scale(.97); }
+
+@keyframes scoreboard-pop {
+  0% { opacity:.65; transform:translateY(-7px) scale(.94); }
+  70% { transform:translateY(2px) scale(1.025); }
+  100% { opacity:1; transform:translateY(0) scale(1); }
+}
+@keyframes choice-bounce {
+  0% { transform:translateY(0) scale(.96); }
+  65% { transform:translateY(-5px) scale(1.035); }
+  100% { transform:translateY(-3px) scale(1); }
+}
+@keyframes banner-slide-in {
+  from { opacity:.65; transform:translateY(4px) scale(.98); }
+  to { opacity:1; transform:translateY(0) scale(1); }
+}
+@keyframes goal-pop {
+  0% { opacity:0; transform:translate(-50%,-50%) rotate(-12deg) scale(.45); }
+  65% { opacity:1; transform:translate(-50%,-50%) rotate(4deg) scale(1.13); }
+  100% { opacity:1; transform:translate(-50%,-50%) rotate(-3deg) scale(1); }
+}
+@keyframes goal-wiggle {
+  0%,100% { rotate:0deg; }
+  25% { rotate:-2deg; }
+  75% { rotate:2deg; }
+}
+@keyframes sticker-wobble {
+  0%,82%,100% { transform:rotate(-8deg) translateY(0); }
+  88% { transform:rotate(4deg) translateY(-3px); }
+  94% { transform:rotate(-13deg) translateY(0); }
+}
+@keyframes trophy-hop {
+  0%,100% { transform:rotate(-8deg) translateY(0); }
+  50% { transform:rotate(5deg) translateY(-6px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button, .online-teaser, .game-hint { transition:none !important; }
+  .score-card, .turn-banner, .goal-toast, .modal-sticker, .trophy-sticker,
+  .difficulty-option.selected { animation:none !important; }
+  .play-button::after { display:none; }
+}
