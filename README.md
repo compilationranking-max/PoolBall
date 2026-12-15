@@ -25,6 +25,8 @@ npm run build
 - Cartoon player pucks, detailed spinning football, and impact feedback.
 - Real pitch boundaries and goal tunnels; the ball can pass through goal mouths while player pucks are blocked at the line.
 - Bot match with Easy, Medium, and Hard shot-strength settings.
+- Random blue/red opening starter selector; after each goal, the scoring team is announced and the conceding team takes the next kickoff.
+- Pucks and the football can enter the goal tunnels; goal detection still scores only when the football crosses the goal line.
 - First-to-three scoring, goal celebration, pause, restart, and game-over screens.
 - Cartoon arcade menu and gameplay interface with animated button hover/press feedback, score pop, turn banner, and modal transitions.
 - Desktop ROTATE and native browser fullscreen controls, with correctly transformed mouse/touch coordinates in landscape mode.
