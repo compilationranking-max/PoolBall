@@ -19,14 +19,16 @@ npm run build
 
 - Matter.js disc-and-ball simulation with configurable mass, friction, restitution, and drag.
 - Fixed-step physics updates with interpolated canvas rendering.
-- Drag-back-and-release shooting with a clearer directional arrow and power readout.
-- Glossy cartoon player pucks, a detailed football, and a bold outlined aiming arrow with power readout.
+- Visual football and puck spin that scales with each body's velocity; visual-only contact squash/pulse on collisions.
+- Player and ball spin are rendered separately from Matter.js angular velocity, so the cosmetic animation does not change collision or sliding behaviour.
+- Drag-back-and-release shooting with a bold directional arrow and power readout.
+- Cartoon player pucks, detailed spinning football, and impact feedback.
 - Real pitch boundaries and goal tunnels; the ball can pass through goal mouths while player pucks are blocked at the line.
 - Bot match with Easy, Medium, and Hard shot-strength settings.
-- First-to-three scoring, pause, restart, and game-over screens.
-- Cartoon arcade menu and gameplay interface.
+- First-to-three scoring, goal celebration, pause, restart, and game-over screens.
+- Cartoon arcade menu and gameplay interface with animated button hover/press feedback, score pop, turn banner, and modal transitions.
 - Desktop ROTATE and native browser fullscreen controls, with correctly transformed mouse/touch coordinates in landscape mode.
 
 Physics lives in `src/game/physics.ts` and its settings in `src/game/physicsConfig.ts`. UI and canvas presentation live in `src/App.tsx` and `src/style.css`.
 
-The styling and physics values are still a tuning pass; compare gameplay against the supplied reference and adjust further as needed.
+Cosmetic spin, impact pulses, and UI motion are visual effects only. They do not apply torque or forces to the Matter.js bodies.
