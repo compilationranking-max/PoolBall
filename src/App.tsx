@@ -585,17 +585,12 @@ export default function App() {
     setScreen('menu');
   };
 
-  const phaseLabel = phase === 'chooser'
-    ? 'THE STARTER IS BEING CHOSEN'
-    : phase === 'aim'
-      ? 'YOUR TURN · DRAG BACK TO SHOOT'
-      : phase === 'moving'
-      ? (turn === 'blue' ? 'YOUR SHOT' : 'BOT SHOT')
-        : phase === 'bot-thinking'
-          ? 'OPPONENT IS AIMING'
-          : phase === 'goal'
-            ? 'GOAL!'
-            : 'FULL TIME';
+  const phaseLabel =
+    phase === 'chooser' ? 'THE STARTER IS BEING CHOSEN' :
+    phase === 'aim' ? 'YOUR TURN · DRAG BACK TO SHOOT' :
+    phase === 'moving' ? (turn === 'blue' ? 'YOUR SHOT' : 'BOT SHOT') :
+    phase === 'bot-thinking' ? 'OPPONENT IS AIMING' :
+    phase === 'goal' ? 'GOAL!' : 'FULL TIME';
 
   return (
     <main className="app-shell">
